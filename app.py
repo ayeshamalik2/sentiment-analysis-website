@@ -682,112 +682,162 @@ st.write("")
 st.markdown("---")
 
 # --------------------------------------------------
-# BULK CSV ANALYSIS
+# BULK FILE ANALYSIS - MULTIPLE FORMATS
 # --------------------------------------------------
 
 st.markdown('<div id="bulk"></div>', unsafe_allow_html=True)
-st.markdown('<div class="section-kicker">03 / BATCH PROCESSING</div>', unsafe_allow_html=True)
-st.markdown("## Bulk Comment Analysis")
-st.write("Upload a CSV file containing a column of social media comments.")
+st.markdown('<div class="section-kicker">03 / FILE INTELLIGENCE</div>', unsafe_allow_html=True)
+st.markdown("## Upload & Analyze Any File")
+st.write("Upload a document and SENTI-X will extract and analyze its text.")
 
 uploaded_file = st.file_uploader(
-    "Upload CSV",
-    type=["csv"],
-    key="bulk_csv"
+    "Choose your file",
+    type=["csv", "xlsx", "txt", "pdf", "docx"],
+    help="Supported formats: CSV, Excel, TXT, PDF and Word."
 )
 
-if uploaded_file is not None:
-    try:
-        df = pd.read_csv(uploaded_file)
-        st.write("**Preview of uploaded data**")
-        st.dataframe(df.head(5), use_container_width=True)
+def extract_file_text(file):
+    name = file.name.lower()
 
-        column = st.selectbox(
-            "Choose the comment column",
-            options=df.columns.tolist()
+    if name.endswith(".csv"):
+        df = pd.read_csv(file)
+        text_column = st.selectbox(
+            "Select the comment/text column",
+            df.columns.tolist()
         )
+        return df[text_column].fillna("").astype(str).tolist()
 
-        if st.button("Analyze CSV", key="bulk_button"):
-            if not model_loaded:
-                st.error("The model is not loaded.")
-            else:
-                comments = df[column].fillna("").astype(str).tolist()
-                valid_indices = [i for i, value in enumerate(comments) if value.strip()]
+    elif name.endswith(".xlsx"):
+        df = pd.read_excel(file)
+        text_column = st.selectbox(
+            "Select the comment/text column",
+            df.columns.tolist()
+        )
+        return df[text_column].fillna("").astype(str).tolist()
 
-                if not valid_indices:
-                    st.warning("No non-empty comments were found.")
+    elif name.endswith(".txt"):
+        content = file.getvalue().decode("utf-8", errors="ignore")
+        return [line.strip() for line in content.splitlines() if line.strip()]
+
+    elif name.endswith(".pdf"):
+        from pypdf import PdfReader
+        reader = PdfReader(file)
+        content = "\n".join(
+            page.extract_text() or "" for page in reader.pages
+        )
+        return [line.strip() for line in content.splitlines() if line.strip()]
+
+    elif name.endswith(".docx"):
+        from docx import Document
+        document = Document(file)
+        return [
+            paragraph.text.strip()
+            for paragraph in document.paragraphs
+            if paragraph.text.strip()
+        ]
+
+    return []
+
+if uploaded_file is not None:
+    st.success(f"File uploaded: {uploaded_file.name}")
+
+    if st.button("Analyze Uploaded File", use_container_width=True):
+        if not model_loaded:
+            st.error("Model files are not loaded.")
+        else:
+            try:
+                comments = extract_file_text(uploaded_file)
+
+                if not comments:
+                    st.warning(
+                        "No readable text found. If this is a scanned PDF, "
+                        "it may require OCR."
+                    )
                 else:
-                    cleaned = [clean_text(comments[i]) for i in valid_indices]
-                    valid_positions = [
-                        j for j, value in enumerate(cleaned) if value.strip()
+                    cleaned_comments = [clean_text(c) for c in comments]
+
+                    valid = [
+                        (original, cleaned)
+                        for original, cleaned in zip(comments, cleaned_comments)
+                        if cleaned.strip()
                     ]
 
-                    if not valid_positions:
-                        st.warning("No meaningful text was found after preprocessing.")
+                    if not valid:
+                        st.warning("No meaningful text found in this file.")
                     else:
-                        selected_comments = [
-                            comments[valid_indices[j]] for j in valid_positions
-                        ]
-                        selected_cleaned = [cleaned[j] for j in valid_positions]
+                        originals = [item[0] for item in valid]
+                        cleaned = [item[1] for item in valid]
 
-                        matrix = tfidf.transform(selected_cleaned)
+                        matrix = tfidf.transform(cleaned)
                         predictions = model.predict(matrix)
 
-                        output = df.copy()
-                        output["Predicted Sentiment"] = "Not analyzed"
-                        output["Predicted Sentiment"] = output[
-                            "Predicted Sentiment"
-                        ].astype(object)
-
-                        for position, prediction in zip(
-                            [valid_indices[j] for j in valid_positions],
-                            predictions
-                        ):
-                            output.loc[position, "Predicted Sentiment"] = get_label(
-                                prediction
-                            )
+                        results = pd.DataFrame({
+                            "Original Text": originals,
+                            "Predicted Sentiment": [
+                                get_label(p) for p in predictions
+                            ]
+                        })
 
                         if hasattr(model, "predict_proba"):
-                            probabilities = model.predict_proba(matrix).max(axis=1)
-                            output["Top Class Probability"] = None
-                            for position, probability in zip(
-                                [valid_indices[j] for j in valid_positions],
-                                probabilities
-                            ):
-                                output.loc[position, "Top Class Probability"] = round(
-                                    float(probability), 4
-                                )
+                            results["Top Class Probability"] = (
+                                model.predict_proba(matrix).max(axis=1).round(4)
+                            )
 
-                        st.success(f"Analyzed {len(valid_positions)} comments.")
-                        st.dataframe(output, use_container_width=True)
+                        st.success(
+                            f"Successfully analyzed {len(results)} text entries!"
+                        )
 
-                        counts = output["Predicted Sentiment"].value_counts()
+                        st.markdown("### Analysis Results")
+                        st.dataframe(results, use_container_width=True)
+
+                        counts = results["Predicted Sentiment"].value_counts()
+
+                        a, b, c = st.columns(3)
+
+                        with a:
+                            st.metric(
+                                "Positive",
+                                int(counts.get("Positive", 0))
+                            )
+
+                        with b:
+                            st.metric(
+                                "Neutral",
+                                int(counts.get("Neutral", 0))
+                            )
+
+                        with c:
+                            st.metric(
+                                "Negative",
+                                int(counts.get("Negative", 0))
+                            )
+
                         fig = px.pie(
                             names=counts.index,
                             values=counts.values,
                             hole=0.55,
+                            color=counts.index,
+                            color_discrete_map={
+                                "Positive": GREEN,
+                                "Neutral": TAN,
+                                "Negative": RED
+                            },
                             title="Sentiment Distribution"
                         )
-                        fig.update_layout(
-                            paper_bgcolor="white",
-                            plot_bgcolor="white",
-                            font_color=DARK
-                        )
+
                         st.plotly_chart(fig, use_container_width=True)
 
                         st.download_button(
-                            "Download Analysis CSV",
-                            data=output.to_csv(index=False).encode("utf-8"),
-                            file_name="sentix_analysis.csv",
+                            "Download Analysis Results",
+                            data=results.to_csv(index=False).encode("utf-8"),
+                            file_name="sentix_results.csv",
                             mime="text/csv",
                             use_container_width=True
                         )
 
-    except Exception as e:
-        st.error(f"Could not read or analyze the CSV: {e}")
+            except Exception as e:
+                st.error(f"Could not analyze this file: {e}")
 
-st.write("")
-st.markdown("---")
 
 # --------------------------------------------------
 # INSIGHTS
