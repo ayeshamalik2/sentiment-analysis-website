@@ -789,54 +789,152 @@ if st.button("Compare Comments"):
 
 st.divider()
 
+
 # ================= BULK ANALYSIS =================
+
+from io import BytesIO
+from pathlib import Path
 
 st.markdown("""
 <div class="section-label">03 / BULK LAB</div>
 <div class="section-title">Analyse multiple comments.</div>
-<p>Upload a CSV file containing a column of comments.</p>
+<p>Upload CSV, Excel, PDF, Word or text files for sentiment analysis.</p>
 """, unsafe_allow_html=True)
 
 uploaded_file = st.file_uploader(
-    "Upload CSV file",
-    type=["csv"]
+    "Upload your file",
+    type=["csv", "xlsx", "xls", "txt", "pdf", "docx"],
+    accept_multiple_files=False
 )
+
+def extract_comments(file):
+    extension = Path(file.name).suffix.lower()
+    content = file.getvalue()
+
+    if extension == ".csv":
+        df = pd.read_csv(BytesIO(content))
+        return df, None
+
+    elif extension in [".xlsx", ".xls"]:
+        df = pd.read_excel(BytesIO(content))
+        return df, None
+
+    elif extension == ".txt":
+        text = content.decode("utf-8", errors="ignore")
+        comments = [
+            line.strip()
+            for line in text.splitlines()
+            if line.strip()
+        ]
+        return None, comments
+
+    elif extension == ".pdf":
+        from pypdf import PdfReader
+
+        reader = PdfReader(BytesIO(content))
+
+        text = "\n".join(
+            page.extract_text() or ""
+            for page in reader.pages
+        )
+
+        comments = [
+            line.strip()
+            for line in text.splitlines()
+            if line.strip()
+        ]
+
+        return None, comments
+
+    elif extension == ".docx":
+        from docx import Document
+
+        document = Document(BytesIO(content))
+
+        comments = [
+            paragraph.text.strip()
+            for paragraph in document.paragraphs
+            if paragraph.text.strip()
+        ]
+
+        return None, comments
+
+    else:
+        raise ValueError("Unsupported file format.")
 
 if uploaded_file:
 
     try:
-        df = pd.read_csv(uploaded_file)
+        file_df, direct_comments = extract_comments(uploaded_file)
 
-        text_columns = list(
-            df.select_dtypes(include=["object", "string"]).columns
-        )
+        if file_df is not None:
 
-        if text_columns:
+            text_columns = list(
+                file_df.select_dtypes(
+                    include=["object", "string"]
+                ).columns
+            )
 
-            selected_column = st.selectbox(
-                "Select comment column",
-                text_columns
+            if not text_columns:
+                st.warning("No text column found in this file.")
+
+            else:
+                selected_column = st.selectbox(
+                    "Choose the comment column",
+                    text_columns
+                )
+
+                if st.button("Run Bulk Analysis"):
+
+                    if MODEL_READY:
+
+                        result_df = file_df.copy()
+
+                        result_df["Predicted Sentiment"] = (
+                            result_df[selected_column]
+                            .fillna("")
+                            .astype(str)
+                            .apply(
+                                lambda text:
+                                predict_sentiment(text)[0]
+                                if text.strip()
+                                else "Empty"
+                            )
+                        )
+
+                        st.session_state["bulk_results"] = result_df
+
+        else:
+
+            st.caption(
+                f"{len(direct_comments)} text lines extracted."
             )
 
             if st.button("Run Bulk Analysis"):
 
                 if MODEL_READY:
 
-                    df["Predicted Sentiment"] = df[selected_column].fillna("").astype(str).apply(
-                        lambda text: (
-                            predict_sentiment(text)[0]
-                            if text.strip()
-                            else "Empty"
+                    results = []
+
+                    for comment in direct_comments:
+
+                        sentiment, probabilities, cleaned = (
+                            predict_sentiment(comment)
                         )
+
+                        results.append({
+                            "Comment": comment,
+                            "Predicted Sentiment": sentiment
+                        })
+
+                    st.session_state["bulk_results"] = (
+                        pd.DataFrame(results)
                     )
 
-                    st.session_state["bulk_results"] = df
+    except Exception as error:
+        st.error(f"File processing error: {error}")
 
-        else:
-            st.warning("No text column was found in this CSV.")
-
-    except Exception as e:
-        st.error(f"Could not read the CSV: {e}")
+# Display results
 
 if "bulk_results" in st.session_state:
 
@@ -850,10 +948,13 @@ if "bulk_results" in st.session_state:
         hide_index=True
     )
 
-    counts = results["Predicted Sentiment"].value_counts()
+    counts = (
+        results["Predicted Sentiment"]
+        .value_counts()
+        .reset_index()
+    )
 
-    chart_df = counts.reset_index()
-    chart_df.columns = ["Sentiment", "Count"]
+    counts.columns = ["Sentiment", "Count"]
 
     colors = {
         "Positive": "#66816A",
@@ -861,32 +962,42 @@ if "bulk_results" in st.session_state:
         "Negative": "#A85D4D"
     }
 
-    fig = px.pie(
-        chart_df,
-        names="Sentiment",
-        values="Count",
-        hole=0.55,
-        color="Sentiment",
-        color_discrete_map=colors
-    )
+    counts = counts[
+        counts["Sentiment"].isin(colors.keys())
+    ]
 
-    fig.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        font_color="#49382D"
-    )
+    if not counts.empty:
 
-    st.plotly_chart(fig, use_container_width=True)
+        fig = px.pie(
+            counts,
+            names="Sentiment",
+            values="Count",
+            hole=0.55,
+            color="Sentiment",
+            color_discrete_map=colors
+        )
 
-    csv = results.to_csv(index=False).encode("utf-8-sig")
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            font_color="#49382D"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+    csv_data = results.to_csv(
+        index=False
+    ).encode("utf-8-sig")
 
     st.download_button(
-        "Download Results",
-        data=csv,
+        "Download Analysis Results",
+        data=csv_data,
         file_name="senti_x_results.csv",
         mime="text/csv"
     )
 
-st.divider()
 
 # ================= DATASET INSIGHTS =================
 
