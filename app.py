@@ -5,26 +5,24 @@ import joblib
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 
 from nltk.tokenize import TweetTokenizer
 from nltk.stem import PorterStemmer
 from nltk.corpus import stopwords
 
-# --------------------------------------------------
-# PAGE CONFIGURATION
-# --------------------------------------------------
+# ==========================================
+# 1. PAGE SETTINGS
+# ==========================================
 
 st.set_page_config(
     page_title="SENTI-X | Social Intelligence Engine",
     page_icon="🤎",
-    layout="wide",
-    initial_sidebar_state="collapsed"
+    layout="wide"
 )
 
-# --------------------------------------------------
-# COLOURS AND DESIGN
-# --------------------------------------------------
+# ==========================================
+# 2. COLOURS
+# ==========================================
 
 BG = "#FFFFFF"
 CREAM = "#FAF7F2"
@@ -36,21 +34,18 @@ MUTED = "#927D6C"
 GREEN = "#788B70"
 RED = "#B66D5B"
 
+# ==========================================
+# 3. WEBSITE DESIGN
+# ==========================================
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap');
 
-html, body, [class*="css"] {
-    font-family: 'DM Sans', sans-serif;
-}
-
 .stApp {
     background: #FFFFFF;
     color: #38271F;
-}
-
-header[data-testid="stHeader"] {
-    background: rgba(255,255,255,0.95);
+    font-family: 'DM Sans', sans-serif;
 }
 
 .block-container {
@@ -60,48 +55,36 @@ header[data-testid="stHeader"] {
 }
 
 h1, h2, h3 {
-    color: #38271F !important;
-}
-
-h1, h2 {
+    color: #75513B !important;
     font-family: 'Playfair Display', serif !important;
 }
 
 p, label, li {
-    color: #755F50;
+    color: #75513B;
 }
 
-a {
-    color: #75513B !important;
-    text-decoration: none;
-}
-
-div[data-testid="stVerticalBlockBorderWrapper"] {
-    border-color: #EFE5D8;
-    border-radius: 18px;
-}
-
-.stTextArea textarea, .stTextInput input {
-    border: 1px solid #DCCBB8 !important;
-    border-radius: 12px !important;
+.stTextArea textarea,
+.stTextInput input {
     background: #FFFCF8 !important;
     color: #38271F !important;
+    border: 1px solid #D5B99C !important;
+    border-radius: 12px !important;
 }
 
-.stButton button, .stDownloadButton button {
-    background: #75513B;
-    color: white;
-    border: none;
-    border-radius: 12px;
-    padding: 0.65rem 1.3rem;
-    font-weight: 700;
-    transition: 0.2s;
+.stButton button,
+.stDownloadButton button {
+    background: #75513B !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    padding: 10px 18px !important;
 }
 
-.stButton button:hover, .stDownloadButton button:hover {
-    background: #38271F;
-    color: white;
-    border: none;
+.stButton button:hover,
+.stDownloadButton button:hover {
+    background: #38271F !important;
+    color: #FFFFFF !important;
 }
 
 div[data-testid="stMetric"] {
@@ -112,31 +95,76 @@ div[data-testid="stMetric"] {
 }
 
 div[data-testid="stMetricValue"] {
-    color: #75513B;
+    color: #75513B !important;
 }
 
-hr {
-    border-color: #EFE5D8;
+div[data-testid="stMetricLabel"] {
+    color: #75513B !important;
 }
 
 section[data-testid="stSidebar"] {
     background: #FAF7F2;
 }
 
-div[data-testid="stAlert"] {
-    border-radius: 12px;
+hr {
+    border-color: #EFE5D8;
+}
+
+.hero-card {
+    background: linear-gradient(120deg, #FAF7F2, #EFE5D8);
+    border: 1px solid #E8D9C8;
+    border-radius: 25px;
+    padding: 35px;
+    color: #38271F;
+}
+
+.hero-card h1,
+.hero-card h2,
+.hero-card h3,
+.hero-card p {
+    color: #38271F !important;
+}
+
+.eyebrow {
+    color: #9B7556;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.feature-card {
+    background: #FAF7F2;
+    border: 1px solid #EFE5D8;
+    border-radius: 18px;
+    padding: 22px;
+    min-height: 165px;
+}
+
+.feature-card h3 {
+    color: #75513B !important;
+}
+
+.feature-card p {
+    color: #75513B !important;
+}
+
+.section-kicker {
+    color: #9B7556;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
 }
 
 .robot-wrap {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 18px;
+    padding: 20px;
 }
 
 .robot {
     width: 230px;
-    height: 255px;
+    height: 260px;
     position: relative;
     animation: float 3s ease-in-out infinite;
 }
@@ -146,9 +174,9 @@ div[data-testid="stAlert"] {
     50% { transform: translateY(-12px); }
 }
 
-.robot-antenna {
+.antenna {
     width: 7px;
-    height: 27px;
+    height: 28px;
     background: #B89572;
     position: absolute;
     top: 0;
@@ -156,7 +184,7 @@ div[data-testid="stAlert"] {
     border-radius: 10px;
 }
 
-.robot-antenna:after {
+.antenna:after {
     content: '';
     width: 17px;
     height: 17px;
@@ -169,13 +197,13 @@ div[data-testid="stAlert"] {
 
 .robot-head {
     position: absolute;
-    top: 23px;
+    top: 25px;
     left: 23px;
     width: 184px;
     height: 142px;
     background: linear-gradient(145deg, #FFFDF9, #EADBC9);
     border: 5px solid #9B7556;
-    border-radius: 48px 48px 42px 42px;
+    border-radius: 48px;
     box-shadow: 0 12px 25px #75513B20;
 }
 
@@ -210,7 +238,6 @@ div[data-testid="stAlert"] {
     height: 11px;
     background: #DFAF9B;
     border-radius: 50%;
-    opacity: 0.8;
 }
 
 .robot-cheek.left { left: 20px; }
@@ -228,26 +255,25 @@ div[data-testid="stAlert"] {
 
 .robot-body {
     position: absolute;
-    top: 175px;
+    top: 180px;
     left: 60px;
     width: 110px;
     height: 67px;
     background: linear-gradient(145deg, #F5EBDD, #D7BFA6);
     border: 4px solid #9B7556;
     border-radius: 28px;
-    box-shadow: 0 9px 20px #75513B18;
 }
 
 .robot-heart {
     position: absolute;
-    top: 18px;
+    top: 16px;
     left: 42px;
     font-size: 22px;
 }
 
 .robot-arm {
     position: absolute;
-    top: 188px;
+    top: 190px;
     width: 23px;
     height: 47px;
     background: #EADBC9;
@@ -255,12 +281,19 @@ div[data-testid="stAlert"] {
     border-radius: 15px;
 }
 
-.robot-arm.left { left: 36px; transform: rotate(20deg); }
-.robot-arm.right { right: 36px; transform: rotate(-20deg); }
+.robot-arm.left {
+    left: 36px;
+    transform: rotate(20deg);
+}
+
+.robot-arm.right {
+    right: 36px;
+    transform: rotate(-20deg);
+}
 
 .robot-foot {
     position: absolute;
-    top: 235px;
+    top: 242px;
     width: 38px;
     height: 15px;
     background: #9B7556;
@@ -270,53 +303,29 @@ div[data-testid="stAlert"] {
 .robot-foot.left { left: 69px; }
 .robot-foot.right { right: 69px; }
 
-.hero-card {
-    background: linear-gradient(120deg, #FAF7F2, #F1E6D9);
-    border: 1px solid #E8D9C8;
-    border-radius: 25px;
-    padding: 35px;
-}
-
-.eyebrow {
-    color: #9B7556;
-    font-weight: 800;
-    font-size: 12px;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-}
-
-.feature-card {
-    background: #FAF7F2;
-    border: 1px solid #EFE5D8;
-    padding: 22px;
-    border-radius: 18px;
-    min-height: 150px;
-}
-
-.section-kicker {
-    color: #9B7556;
-    letter-spacing: 2px;
-    font-size: 12px;
-    font-weight: 800;
-    text-transform: uppercase;
-}
-
 .small-note {
-    color: #927D6C;
+    color: #927D6C !important;
     font-size: 13px;
 }
 
-footer {
-    text-align: center;
-    color: #927D6C;
-    padding: 30px;
+/* WHITE TEXT ONLY ON DARK BROWN AREAS */
+
+.stButton button,
+.stDownloadButton button,
+.dark-panel,
+.dark-panel p,
+.dark-panel h1,
+.dark-panel h2,
+.dark-panel h3 {
+    color: #FFFFFF !important;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
-# --------------------------------------------------
-# LOAD MODEL FILES
-# --------------------------------------------------
+# ==========================================
+# 4. LOAD MACHINE LEARNING MODEL
+# ==========================================
 
 @st.cache_resource
 def load_assets():
@@ -327,14 +336,12 @@ def load_assets():
 try:
     model, tfidf = load_assets()
     model_loaded = True
-except Exception as e:
+except Exception:
     model_loaded = False
-    model_error = str(e)
 
-# --------------------------------------------------
-# TEXT PREPROCESSING
-# IMPORTANT: Match this to your Colab training code.
-# --------------------------------------------------
+# ==========================================
+# 5. TEXT PREPROCESSING
+# ==========================================
 
 tokenizer = TweetTokenizer(preserve_case=False)
 stemmer = PorterStemmer()
@@ -344,7 +351,6 @@ try:
 except LookupError:
     stop_words = set()
 
-# Preserve negation words because they change sentiment.
 stop_words = stop_words - {"not", "no", "nor"}
 
 def clean_text(text):
@@ -364,9 +370,9 @@ def clean_text(text):
 
     return " ".join(tokens)
 
-# --------------------------------------------------
-# SENTIMENT PREDICTION
-# --------------------------------------------------
+# ==========================================
+# 6. SENTIMENT PREDICTION
+# ==========================================
 
 LABELS = {
     0: "Negative",
@@ -374,61 +380,60 @@ LABELS = {
     2: "Positive"
 }
 
-SENTIMENT_COLORS = {
+COLORS = {
     "Positive": GREEN,
     "Neutral": TAN,
     "Negative": RED
 }
 
-def get_label(class_value):
+def get_label(value):
     try:
-        return LABELS[int(class_value)]
+        return LABELS[int(value)]
     except (ValueError, TypeError):
-        return str(class_value)
+        return str(value)
 
 def analyze_text(text):
     cleaned = clean_text(text)
 
     if not cleaned.strip():
-        raise ValueError("Please enter a comment with some meaningful words.")
+        raise ValueError("Please enter meaningful text.")
 
     vector = tfidf.transform([cleaned])
     prediction = model.predict(vector)[0]
-    sentiment = get_label(prediction)
 
-    probabilities = None
+    result = {
+        "sentiment": get_label(prediction),
+        "cleaned": cleaned,
+        "probabilities": None
+    }
+
     if hasattr(model, "predict_proba"):
-        raw_probs = model.predict_proba(vector)[0]
-        probabilities = {
+        probabilities = model.predict_proba(vector)[0]
+
+        result["probabilities"] = {
             get_label(cls): float(prob)
-            for cls, prob in zip(model.classes_, raw_probs)
+            for cls, prob in zip(model.classes_, probabilities)
         }
 
-    return {
-        "original": text,
-        "cleaned": cleaned,
-        "sentiment": sentiment,
-        "probabilities": probabilities
-    }
+    return result
 
 def show_result(result):
     sentiment = result["sentiment"]
-    color = SENTIMENT_COLORS.get(sentiment, BROWN)
+    color = COLORS.get(sentiment, BROWN)
 
     st.markdown(
         f"""
         <div style="
             background:#FAF7F2;
-            border:1px solid #EFE5D8;
             border-left:6px solid {color};
-            border-radius:16px;
+            border-radius:15px;
             padding:22px;
             margin:12px 0;
         ">
-            <div style="color:#927D6C;font-size:12px;font-weight:800;letter-spacing:2px;">
+            <div style="color:#927D6C;font-size:12px;font-weight:800;">
                 DETECTED SENTIMENT
             </div>
-            <div style="font-family:'Playfair Display',serif;font-size:32px;color:{color};font-weight:700;">
+            <div style="font-size:32px;font-weight:800;color:{color};">
                 {html.escape(sentiment)}
             </div>
         </div>
@@ -438,78 +443,101 @@ def show_result(result):
 
     if result["probabilities"]:
         st.write("**Model probability scores**")
+
         for label, probability in result["probabilities"].items():
-            st.progress(probability, text=f"{label}: {probability * 100:.1f}%")
+            st.progress(
+                probability,
+                text=f"{label}: {probability * 100:.1f}%"
+            )
 
     with st.expander("View processed text"):
         st.write(result["cleaned"])
 
-# --------------------------------------------------
-# NAVIGATION
-# --------------------------------------------------
+# ==========================================
+# 7. TOP NAVIGATION
+# ==========================================
 
 st.markdown("""
-<div style="display:flex;justify-content:space-between;align-items:center;
-border-bottom:1px solid #EFE5D8;padding:8px 0 18px 0;">
-    <div style="font-family:'Playfair Display',serif;font-size:27px;
-    color:#75513B;font-weight:800;">SENTI-X<span style="color:#C4A484;">.</span></div>
-    <div style="color:#927D6C;font-size:13px;font-weight:600;">
+<div style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+border-bottom:1px solid #EFE5D8;
+padding:10px 0 18px 0;
+">
+    <div style="
+    font-family:'Playfair Display',serif;
+    font-size:28px;
+    color:#75513B;
+    font-weight:800;">
+        SENTI-X<span style="color:#C4A484;">.</span>
+    </div>
+
+    <div style="
+    color:#927D6C;
+    font-size:12px;
+    font-weight:700;">
         SOCIAL INTELLIGENCE ENGINE
     </div>
 </div>
-""", unsafe_allow_html=True)
 
-st.markdown("""
-<div style="display:flex;gap:22px;flex-wrap:wrap;padding:15px 0 25px 0;
-font-size:13px;font-weight:700;">
+<div style="
+display:flex;
+gap:20px;
+flex-wrap:wrap;
+padding:18px 0;
+font-size:13px;
+font-weight:700;">
     <a href="#home">HOME</a>
     <a href="#analyzer">ANALYZER</a>
     <a href="#compare">COMPARE</a>
-    <a href="#bulk">BULK LAB</a>
+    <a href="#bulk">BULK ANALYSIS</a>
     <a href="#insights">INSIGHTS</a>
     <a href="#about">ABOUT</a>
 </div>
 """, unsafe_allow_html=True)
 
-# --------------------------------------------------
-# MODEL STATUS
-# --------------------------------------------------
-
 if not model_loaded:
     st.error(
-        "The model files could not be loaded. Make sure sentiment_model.pkl "
-        "and tfidf_vectorizer.pkl are in the same folder as app.py."
+        "The model could not be loaded. Please check that both model files "
+        "are present in your GitHub project folder."
     )
-    st.code(model_error)
 
-# --------------------------------------------------
-# HOME / HERO
-# --------------------------------------------------
+# ==========================================
+# 8. HOME PAGE AND ROBOT
+# ==========================================
 
 st.markdown('<div id="home"></div>', unsafe_allow_html=True)
 
-left, right = st.columns([1.35, 0.85], vertical_alignment="center")
+left, right = st.columns([1.3, 0.9], vertical_alignment="center")
 
 with left:
     st.markdown("""
     <div class="hero-card">
-        <div class="eyebrow">YOUR AI SENTIMENT COMPANION</div>
-        <h1 style="font-size:48px;line-height:1.12;margin-top:15px;">
-            Understand the<br>feelings behind words.
+        <div class="eyebrow">YOUR FRIENDLY AI COMPANION</div>
+
+        <h1 style="font-size:47px;line-height:1.15;">
+            Understand the feelings behind words.
         </h1>
+
         <p style="font-size:16px;line-height:1.8;">
-            Meet SENTI-X, your friendly AI assistant for discovering
-            the emotions hidden in social media comments.
-            Turn everyday text into meaningful insights.
+            Meet SENTI-X, your friendly AI assistant.
+            Discover the emotions hidden inside social media comments
+            with the power of machine learning.
         </p>
-        <div style="margin-top:22px;">
-            <a href="#analyzer" style="
-                display:inline-block;background:#75513B;color:white !important;
-                padding:13px 23px;border-radius:12px;font-weight:700;">
-                Start Analyzing &nbsp; →
-            </a>
-        </div>
-        <p class="small-note" style="margin-top:20px;">
+
+        <a href="#analyzer" style="
+            display:inline-block;
+            background:#75513B;
+            color:#FFFFFF !important;
+            padding:13px 22px;
+            border-radius:12px;
+            font-weight:700;
+            margin-top:12px;">
+            Start Analyzing →
+        </a>
+
+        <p class="small-note">
             Positive · Neutral · Negative
         </p>
     </div>
@@ -518,47 +546,64 @@ with left:
 with right:
     st.markdown("""
     <div class="robot-wrap">
-      <div class="robot">
-        <div class="robot-antenna"></div>
-        <div class="robot-ear left"></div>
-        <div class="robot-ear right"></div>
-        <div class="robot-head">
-          <div class="robot-eye left"></div>
-          <div class="robot-eye right"></div>
-          <div class="robot-cheek left"></div>
-          <div class="robot-cheek right"></div>
-          <div class="robot-smile"></div>
+        <div class="robot">
+            <div class="antenna"></div>
+
+            <div class="robot-ear left"></div>
+            <div class="robot-ear right"></div>
+
+            <div class="robot-head">
+                <div class="robot-eye left"></div>
+                <div class="robot-eye right"></div>
+                <div class="robot-cheek left"></div>
+                <div class="robot-cheek right"></div>
+                <div class="robot-smile"></div>
+            </div>
+
+            <div class="robot-arm left"></div>
+            <div class="robot-arm right"></div>
+
+            <div class="robot-body">
+                <div class="robot-heart">♥</div>
+            </div>
+
+            <div class="robot-foot left"></div>
+            <div class="robot-foot right"></div>
         </div>
-        <div class="robot-arm left"></div>
-        <div class="robot-arm right"></div>
-        <div class="robot-body"><div class="robot-heart">♥</div></div>
-        <div class="robot-foot left"></div>
-        <div class="robot-foot right"></div>
-      </div>
     </div>
-    <div style="text-align:center;color:#927D6C;font-weight:700;">
-        Hi there! I'm SENTI-X 🤎
+
+    <div style="
+    text-align:center;
+    color:#75513B;
+    font-weight:700;">
+        Hello! I'm SENTI-X 🤎
     </div>
     """, unsafe_allow_html=True)
 
 st.write("")
 
-metric1, metric2, metric3 = st.columns(3)
-with metric1:
-    st.metric("Sentiment Classes", "03", "Positive · Neutral · Negative")
-with metric2:
-    st.metric("TF-IDF Features", "10,000", "Text representation")
-with metric3:
-    st.metric("ML Algorithm", "Logistic Regression", "Classification model")
+m1, m2, m3 = st.columns(3)
 
-st.write("")
+with m1:
+    st.metric("Sentiment Classes", "03")
+
+with m2:
+    st.metric("TF-IDF Features", "10,000")
+
+with m3:
+    st.metric("ML Algorithm", "Logistic Regression")
+
 st.markdown("---")
 
-# --------------------------------------------------
-# FEATURES
-# --------------------------------------------------
+# ==========================================
+# 9. FEATURES
+# ==========================================
 
-st.markdown('<div class="section-kicker">WHAT SENTI-X CAN DO</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="section-kicker">WHAT SENTI-X CAN DO</div>',
+    unsafe_allow_html=True
+)
+
 st.markdown("## Your words. Our intelligence.")
 
 f1, f2, f3 = st.columns(3)
@@ -566,170 +611,201 @@ f1, f2, f3 = st.columns(3)
 with f1:
     st.markdown("""
     <div class="feature-card">
-        <div style="font-size:27px;">♡</div>
-        <h3>Sentiment Detection</h3>
-        <p>Discover whether a comment expresses positive, neutral, or negative feelings.</p>
+        <h3>♡ Sentiment Detection</h3>
+        <p>Find out whether a comment is positive, neutral or negative.</p>
     </div>
     """, unsafe_allow_html=True)
 
 with f2:
     st.markdown("""
     <div class="feature-card">
-        <div style="font-size:27px;">⇄</div>
-        <h3>Comment Comparison</h3>
-        <p>Compare two comments and see how their detected sentiments differ.</p>
+        <h3>⇄ Comment Comparison</h3>
+        <p>Compare the feelings expressed in two different comments.</p>
     </div>
     """, unsafe_allow_html=True)
 
 with f3:
     st.markdown("""
     <div class="feature-card">
-        <div style="font-size:27px;">▥</div>
-        <h3>Bulk Analysis</h3>
-        <p>Analyze a whole CSV file of comments and download the results.</p>
+        <h3>▥ Bulk Analysis</h3>
+        <p>Upload a document and analyze multiple text entries.</p>
     </div>
     """, unsafe_allow_html=True)
 
-st.write("")
 st.markdown("---")
 
-# --------------------------------------------------
-# SENTIMENT ANALYZER
-# --------------------------------------------------
+# ==========================================
+# 10. SINGLE COMMENT ANALYZER
+# ==========================================
 
 st.markdown('<div id="analyzer"></div>', unsafe_allow_html=True)
-st.markdown('<div class="section-kicker">01 / TEXT INTELLIGENCE</div>', unsafe_allow_html=True)
+
+st.markdown(
+    '<div class="section-kicker">01 / TEXT INTELLIGENCE</div>',
+    unsafe_allow_html=True
+)
+
 st.markdown("## Sentiment Analyzer")
-st.write("Enter a comment below and let SENTI-X understand its tone.")
+
+st.write("Write a comment and let SENTI-X analyze its sentiment.")
 
 comment = st.text_area(
-    "Your comment",
+    "Enter your comment",
     placeholder="Example: This product is amazing! I absolutely love it.",
     height=130,
     key="single_comment"
 )
 
-if st.button("Analyze Sentiment", key="analyze_button", use_container_width=True):
+if st.button("Analyze Sentiment", use_container_width=True):
+
     if not model_loaded:
-        st.error("The model is not loaded. Please check your model files.")
+        st.error("The machine learning model is not available.")
+
     elif not comment.strip():
         st.warning("Please enter a comment first.")
+
     else:
         try:
             result = analyze_text(comment)
             show_result(result)
-        except Exception as e:
-            st.error(f"Analysis failed: {e}")
 
-st.write("")
+        except Exception:
+            st.error("Something went wrong during analysis.")
+
 st.markdown("---")
 
-# --------------------------------------------------
-# COMPARE COMMENTS
-# --------------------------------------------------
+# ==========================================
+# 11. COMPARE TWO COMMENTS
+# ==========================================
 
 st.markdown('<div id="compare"></div>', unsafe_allow_html=True)
-st.markdown('<div class="section-kicker">02 / SIDE-BY-SIDE ANALYSIS</div>', unsafe_allow_html=True)
-st.markdown("## Compare two comments")
-st.write("See how two different messages compare.")
 
-c1, c2 = st.columns(2)
+st.markdown(
+    '<div class="section-kicker">02 / SIDE-BY-SIDE ANALYSIS</div>',
+    unsafe_allow_html=True
+)
 
-with c1:
+st.markdown("## Compare Two Comments")
+
+col1, col2 = st.columns(2)
+
+with col1:
     text_a = st.text_area(
         "Comment A",
         placeholder="I really love this service!",
-        height=120,
-        key="compare_a"
+        height=120
     )
 
-with c2:
+with col2:
     text_b = st.text_area(
         "Comment B",
         placeholder="The service was disappointing.",
-        height=120,
-        key="compare_b"
+        height=120
     )
 
-if st.button("Compare Comments", key="compare_button", use_container_width=True):
+if st.button("Compare Comments", use_container_width=True):
+
     if not model_loaded:
-        st.error("The model is not loaded.")
+        st.error("The model is not available.")
+
     elif not text_a.strip() or not text_b.strip():
         st.warning("Please enter both comments.")
+
     else:
         try:
-            ra = analyze_text(text_a)
-            rb = analyze_text(text_b)
+            result_a = analyze_text(text_a)
+            result_b = analyze_text(text_b)
 
-            ca, cb = st.columns(2)
-            with ca:
+            col_a, col_b = st.columns(2)
+
+            with col_a:
                 st.markdown("### Comment A")
-                show_result(ra)
-            with cb:
-                st.markdown("### Comment B")
-                show_result(rb)
+                show_result(result_a)
 
-            if ra["sentiment"] == rb["sentiment"]:
+            with col_b:
+                st.markdown("### Comment B")
+                show_result(result_b)
+
+            if result_a["sentiment"] == result_b["sentiment"]:
                 st.info("Both comments have the same predicted sentiment.")
             else:
                 st.success(
-                    f"Different sentiments detected: {ra['sentiment']} and {rb['sentiment']}."
+                    "The comments have different predicted sentiments."
                 )
-        except Exception as e:
-            st.error(f"Comparison failed: {e}")
 
-st.write("")
+        except Exception:
+            st.error("Could not compare these comments.")
+
 st.markdown("---")
 
-# --------------------------------------------------
-# BULK FILE ANALYSIS - MULTIPLE FORMATS
-# --------------------------------------------------
+# ==========================================
+# 12. MULTIPLE FILE UPLOAD
+# ==========================================
 
 st.markdown('<div id="bulk"></div>', unsafe_allow_html=True)
-st.markdown('<div class="section-kicker">03 / FILE INTELLIGENCE</div>', unsafe_allow_html=True)
-st.markdown("## Upload & Analyze Any File")
-st.write("Upload a document and SENTI-X will extract and analyze its text.")
+
+st.markdown(
+    '<div class="section-kicker">03 / FILE INTELLIGENCE</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown("## Upload & Analyze Your File")
+
+st.write(
+    "Upload CSV, Excel, TXT, PDF or Word documents to analyze their text."
+)
 
 uploaded_file = st.file_uploader(
-    "Choose your file",
+    "Choose a file",
     type=["csv", "xlsx", "txt", "pdf", "docx"],
     help="Supported formats: CSV, Excel, TXT, PDF and Word."
 )
 
-def extract_file_text(file):
-    name = file.name.lower()
+def extract_file_text(file, selected_column=None):
 
-    if name.endswith(".csv"):
+    filename = file.name.lower()
+
+    if filename.endswith(".csv"):
         df = pd.read_csv(file)
-        text_column = st.selectbox(
-            "Select the comment/text column",
-            df.columns.tolist()
-        )
-        return df[text_column].fillna("").astype(str).tolist()
+        if selected_column is None:
+            selected_column = df.columns[0]
+        return df[selected_column].fillna("").astype(str).tolist()
 
-    elif name.endswith(".xlsx"):
+    elif filename.endswith(".xlsx"):
         df = pd.read_excel(file)
-        text_column = st.selectbox(
-            "Select the comment/text column",
-            df.columns.tolist()
-        )
-        return df[text_column].fillna("").astype(str).tolist()
+        if selected_column is None:
+            selected_column = df.columns[0]
+        return df[selected_column].fillna("").astype(str).tolist()
 
-    elif name.endswith(".txt"):
+    elif filename.endswith(".txt"):
         content = file.getvalue().decode("utf-8", errors="ignore")
-        return [line.strip() for line in content.splitlines() if line.strip()]
+        return [
+            line.strip()
+            for line in content.splitlines()
+            if line.strip()
+        ]
 
-    elif name.endswith(".pdf"):
+    elif filename.endswith(".pdf"):
         from pypdf import PdfReader
-        reader = PdfReader(file)
-        content = "\n".join(
-            page.extract_text() or "" for page in reader.pages
-        )
-        return [line.strip() for line in content.splitlines() if line.strip()]
 
-    elif name.endswith(".docx"):
+        reader = PdfReader(file)
+
+        content = "\n".join(
+            page.extract_text() or ""
+            for page in reader.pages
+        )
+
+        return [
+            line.strip()
+            for line in content.splitlines()
+            if line.strip()
+        ]
+
+    elif filename.endswith(".docx"):
         from docx import Document
+
         document = Document(file)
+
         return [
             paragraph.text.strip()
             for paragraph in document.paragraphs
@@ -739,116 +815,162 @@ def extract_file_text(file):
     return []
 
 if uploaded_file is not None:
-    st.success(f"File uploaded: {uploaded_file.name}")
+
+    st.success("File uploaded: " + uploaded_file.name)
+
+    selected_column = None
+
+    if uploaded_file.name.lower().endswith((".csv", ".xlsx")):
+
+        try:
+            if uploaded_file.name.lower().endswith(".csv"):
+                preview_df = pd.read_csv(uploaded_file)
+            else:
+                preview_df = pd.read_excel(uploaded_file)
+
+            st.write("### File Preview")
+            st.dataframe(preview_df.head(), use_container_width=True)
+
+            selected_column = st.selectbox(
+                "Select the column containing comments",
+                preview_df.columns.tolist()
+            )
+
+        except Exception:
+            st.error("Could not read this spreadsheet.")
 
     if st.button("Analyze Uploaded File", use_container_width=True):
+
         if not model_loaded:
-            st.error("Model files are not loaded.")
+            st.error("The model is not available.")
+
         else:
             try:
-                comments = extract_file_text(uploaded_file)
+                comments = extract_file_text(
+                    uploaded_file,
+                    selected_column
+                )
 
-                if not comments:
-                    st.warning(
-                        "No readable text found. If this is a scanned PDF, "
-                        "it may require OCR."
-                    )
+                cleaned = [clean_text(c) for c in comments]
+
+                valid_data = [
+                    (original, processed)
+                    for original, processed in zip(comments, cleaned)
+                    if processed.strip()
+                ]
+
+                if not valid_data:
+                    st.warning("No readable text was found in this file.")
+
                 else:
-                    cleaned_comments = [clean_text(c) for c in comments]
+                    originals = [x[0] for x in valid_data]
+                    processed = [x[1] for x in valid_data]
 
-                    valid = [
-                        (original, cleaned)
-                        for original, cleaned in zip(comments, cleaned_comments)
-                        if cleaned.strip()
-                    ]
+                    matrix = tfidf.transform(processed)
+                    predictions = model.predict(matrix)
 
-                    if not valid:
-                        st.warning("No meaningful text found in this file.")
-                    else:
-                        originals = [item[0] for item in valid]
-                        cleaned = [item[1] for item in valid]
+                    results = pd.DataFrame({
+                        "Original Text": originals,
+                        "Predicted Sentiment": [
+                            get_label(p) for p in predictions
+                        ]
+                    })
 
-                        matrix = tfidf.transform(cleaned)
-                        predictions = model.predict(matrix)
-
-                        results = pd.DataFrame({
-                            "Original Text": originals,
-                            "Predicted Sentiment": [
-                                get_label(p) for p in predictions
-                            ]
-                        })
-
-                        if hasattr(model, "predict_proba"):
-                            results["Top Class Probability"] = (
-                                model.predict_proba(matrix).max(axis=1).round(4)
-                            )
-
-                        st.success(
-                            f"Successfully analyzed {len(results)} text entries!"
+                    if hasattr(model, "predict_proba"):
+                        results["Top Class Probability"] = (
+                            model.predict_proba(matrix)
+                            .max(axis=1)
+                            .round(4)
                         )
 
-                        st.markdown("### Analysis Results")
-                        st.dataframe(results, use_container_width=True)
+                    st.success(
+                        f"Successfully analyzed {len(results)} text entries!"
+                    )
 
-                        counts = results["Predicted Sentiment"].value_counts()
+                    st.markdown("### Analysis Results")
 
-                        a, b, c = st.columns(3)
+                    st.dataframe(
+                        results,
+                        use_container_width=True
+                    )
 
-                        with a:
-                            st.metric(
-                                "Positive",
-                                int(counts.get("Positive", 0))
-                            )
+                    counts = results["Predicted Sentiment"].value_counts()
 
-                        with b:
-                            st.metric(
-                                "Neutral",
-                                int(counts.get("Neutral", 0))
-                            )
+                    a, b, c = st.columns(3)
 
-                        with c:
-                            st.metric(
-                                "Negative",
-                                int(counts.get("Negative", 0))
-                            )
-
-                        fig = px.pie(
-                            names=counts.index,
-                            values=counts.values,
-                            hole=0.55,
-                            color=counts.index,
-                            color_discrete_map={
-                                "Positive": GREEN,
-                                "Neutral": TAN,
-                                "Negative": RED
-                            },
-                            title="Sentiment Distribution"
+                    with a:
+                        st.metric(
+                            "Positive",
+                            int(counts.get("Positive", 0))
                         )
 
-                        st.plotly_chart(fig, use_container_width=True)
-
-                        st.download_button(
-                            "Download Analysis Results",
-                            data=results.to_csv(index=False).encode("utf-8"),
-                            file_name="sentix_results.csv",
-                            mime="text/csv",
-                            use_container_width=True
+                    with b:
+                        st.metric(
+                            "Neutral",
+                            int(counts.get("Neutral", 0))
                         )
 
-            except Exception as e:
-                st.error(f"Could not analyze this file: {e}")
+                    with c:
+                        st.metric(
+                            "Negative",
+                            int(counts.get("Negative", 0))
+                        )
 
+                    fig = px.pie(
+                        names=counts.index,
+                        values=counts.values,
+                        hole=0.55,
+                        color=counts.index,
+                        color_discrete_map={
+                            "Positive": GREEN,
+                            "Neutral": TAN,
+                            "Negative": RED
+                        },
+                        title="Sentiment Distribution"
+                    )
 
-# --------------------------------------------------
-# INSIGHTS
-# --------------------------------------------------
+                    fig.update_layout(
+                        paper_bgcolor="white",
+                        font_color=DARK
+                    )
+
+                    st.plotly_chart(
+                        fig,
+                        use_container_width=True
+                    )
+
+                    st.download_button(
+                        "Download Results",
+                        data=results.to_csv(index=False).encode("utf-8"),
+                        file_name="sentix_results.csv",
+                        mime="text/csv",
+                        use_container_width=True
+                    )
+
+            except Exception:
+                st.error(
+                    "The file could not be analyzed. Please check its format "
+                    "and try again."
+                )
+
+st.markdown("---")
+
+# ==========================================
+# 13. DATASET INSIGHTS
+# ==========================================
 
 st.markdown('<div id="insights"></div>', unsafe_allow_html=True)
-st.markdown('<div class="section-kicker">04 / DATASET OVERVIEW</div>', unsafe_allow_html=True)
-st.markdown("## Explore the training dataset")
-st.write("The following figures represent the training dataset label counts.")
 
-dataset_counts = pd.DataFrame({
+st.markdown(
+    '<div class="section-kicker">04 / DATASET OVERVIEW</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown("## Explore the Training Dataset")
+
+st.write("Distribution of sentiment labels in the training dataset.")
+
+dataset = pd.DataFrame({
     "Sentiment": ["Negative", "Neutral", "Positive"],
     "Comments": [7093, 20673, 17849]
 })
@@ -856,73 +978,85 @@ dataset_counts = pd.DataFrame({
 chart1, chart2 = st.columns(2)
 
 with chart1:
+
     fig = px.bar(
-        dataset_counts,
+        dataset,
         x="Sentiment",
         y="Comments",
         color="Sentiment",
         color_discrete_map={
-            "Negative": RED,
+            "Positive": GREEN,
             "Neutral": TAN,
-            "Positive": GREEN
+            "Negative": RED
         },
-        title="Number of examples per sentiment"
+        title="Training Examples by Sentiment"
     )
+
     fig.update_layout(
         showlegend=False,
         paper_bgcolor="white",
         plot_bgcolor="white",
         font_color=DARK
     )
+
     st.plotly_chart(fig, use_container_width=True)
 
 with chart2:
+
     fig = px.pie(
-        dataset_counts,
+        dataset,
         names="Sentiment",
         values="Comments",
         hole=0.55,
         color="Sentiment",
         color_discrete_map={
-            "Negative": RED,
+            "Positive": GREEN,
             "Neutral": TAN,
-            "Positive": GREEN
+            "Negative": RED
         },
-        title="Training dataset distribution"
+        title="Training Dataset Distribution"
     )
+
     fig.update_layout(
         paper_bgcolor="white",
         font_color=DARK
     )
+
     st.plotly_chart(fig, use_container_width=True)
 
 st.info(
-    "Dataset label counts: 7,093 Negative, 20,673 Neutral, and 17,849 Positive examples. "
-    "These figures describe the training data, not the accuracy of the model."
+    "Training dataset: 7,093 Negative, 20,673 Neutral and "
+    "17,849 Positive examples. These are dataset counts, not model accuracy."
 )
 
-st.write("")
 st.markdown("---")
 
-# --------------------------------------------------
-# ABOUT
-# --------------------------------------------------
+# ==========================================
+# 14. ABOUT
+# ==========================================
 
 st.markdown('<div id="about"></div>', unsafe_allow_html=True)
-st.markdown('<div class="section-kicker">05 / THE PROJECT</div>', unsafe_allow_html=True)
+
+st.markdown(
+    '<div class="section-kicker">05 / THE PROJECT</div>',
+    unsafe_allow_html=True
+)
+
 st.markdown("## About SENTI-X")
 
 st.markdown("""
 <div class="hero-card">
-    <h3 style="font-family:'Playfair Display',serif;">Making sense of social conversations.</h3>
+    <h3>Making sense of social conversations.</h3>
+
     <p style="line-height:1.9;">
-        SENTI-X is a machine-learning-based sentiment analysis project
-        designed to classify social media comments into three categories:
-        Positive, Neutral, and Negative.
+        SENTI-X is a machine-learning-based sentiment analysis
+        application designed to classify social media comments
+        into Positive, Neutral and Negative categories.
     </p>
+
     <p style="line-height:1.9;">
-        It uses TF-IDF to convert text into numerical features and a
-        Logistic Regression classifier to predict sentiment.
+        The project uses TF-IDF for text feature extraction
+        and Logistic Regression for sentiment classification.
     </p>
 </div>
 """, unsafe_allow_html=True)
@@ -935,7 +1069,7 @@ with t1:
     st.markdown("""
     <div class="feature-card">
         <h3>Python</h3>
-        <p>Programming language used to build the application.</p>
+        <p>Used to build the application.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -943,7 +1077,7 @@ with t2:
     st.markdown("""
     <div class="feature-card">
         <h3>TF-IDF</h3>
-        <p>Text feature extraction technique.</p>
+        <p>Converts text into numerical features.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -951,54 +1085,34 @@ with t3:
     st.markdown("""
     <div class="feature-card">
         <h3>Logistic Regression</h3>
-        <p>Machine learning classification algorithm.</p>
+        <p>Predicts the sentiment category.</p>
     </div>
     """, unsafe_allow_html=True)
 
-st.write("")
-st.markdown("---")
+# ==========================================
+# 15. FOOTER
+# ==========================================
 
-# --------------------------------------------------
-# FOOTER
-# --------------------------------------------------
+st.markdown("---")
 
 st.markdown("""
 <div style="text-align:center;padding:25px 0;">
-    <div style="font-family:'Playfair Display',serif;font-size:26px;
-    font-weight:800;color:#75513B;">SENTI-X.</div>
-    <p style="color:#927D6C;">A little intelligence. A lot of understanding. 🤎</p>
+
+    <div style="
+    font-family:'Playfair Display',serif;
+    font-size:28px;
+    font-weight:800;
+    color:#75513B;">
+        SENTI-X.
+    </div>
+
+    <p style="color:#927D6C;">
+        A little intelligence. A lot of understanding. 🤎
+    </p>
+
     <p style="color:#B19B86;font-size:12px;">
         SOCIAL INTELLIGENCE ENGINE · MACHINE LEARNING PROJECT
     </p>
+
 </div>
 """, unsafe_allow_html=True)
-
-/* WHITE TEXT ON DARK BROWN ELEMENTS */
-
-.stButton button,
-.stDownloadButton button {
-    color: #FFFFFF !important;
-}
-
-.stButton button:hover,
-.stDownloadButton button:hover {
-    color: #FFFFFF !important;
-}
-
-/* Keep text readable on the light background */
-.stApp,
-.stApp p,
-.stApp label,
-.stApp li {
-    color: #75513B;
-}
-
-/* White text on brown navigation links */
-a[href="#analyzer"],
-a[href="#home"],
-a[href="#compare"],
-a[href="#bulk"],
-a[href="#insights"],
-a[href="#about"] {
-    color: #75513B !important;
-}
