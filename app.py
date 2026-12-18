@@ -972,3 +972,33 @@ st.markdown("""
     </p>
 </div>
 """, unsafe_allow_html=True)
+
+/* WHITE TEXT ON DARK BROWN ELEMENTS */
+
+.stButton button,
+.stDownloadButton button {
+    color: #FFFFFF !important;
+}
+
+.stButton button:hover,
+.stDownloadButton button:hover {
+    color: #FFFFFF !important;
+}
+
+/* Keep text readable on the light background */
+.stApp,
+.stApp p,
+.stApp label,
+.stApp li {
+    color: #75513B;
+}
+
+/* White text on brown navigation links */
+a[href="#analyzer"],
+a[href="#home"],
+a[href="#compare"],
+a[href="#bulk"],
+a[href="#insights"],
+a[href="#about"] {
+    color: #75513B !important;
+}
