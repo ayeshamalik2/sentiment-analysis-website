@@ -10,7 +10,7 @@ from nltk.corpus import stopwords
 from nltk.stem import PorterStemmer
 
 # ==========================================
-# SENTI-X 2.0 | SOCIAL INTELLIGENCE ENGINE
+# SENTI-X | SOCIAL INTELLIGENCE ENGINE
 # ==========================================
 
 st.set_page_config(
@@ -20,325 +20,15 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# ---------- DESIGN / CSS ----------
+# ==========================================
+# COLOUR PALETTE
+# ==========================================
 
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
-:root {
-    --bg:#090B18;
-    --panel:#11162D;
-    --ink:#F6F4FF;
-    --muted:#A4AAC5;
-    --line:rgba(185,190,255,.14);
-    --violet:#9B7BFF;
-    --cyan:#5AD9E8;
-    --pink:#FF83B8;
-    --green:#55D6A6;
-    --red:#FF718B;
-    --neutral:#A6A5C5;
+COLORS = {
+    "Positive": "#71866B",
+    "Neutral": "#C4A484",
+    "Negative": "#A65F4F"
 }
-
-html {scroll-behavior:smooth;}
-
-.stApp {
-    background:
-    radial-gradient(ellipse at 8% 0%,rgba(116,76,255,.22),transparent 34%),
-    radial-gradient(ellipse at 94% 12%,rgba(45,190,220,.13),transparent 30%),
-    linear-gradient(180deg,#090B18 0%,#0C1021 55%,#090B18 100%);
-    color:var(--ink);
-    font-family:'DM Sans',sans-serif;
-}
-
-[data-testid="stHeader"] {background:transparent;}
-.block-container {
-    max-width:1440px;
-    padding-top:1.1rem;
-    padding-bottom:4rem;
-}
-
-#MainMenu,footer {visibility:hidden;}
-
-h1,h2,h3,h4 {
-    font-family:'Space Grotesk',sans-serif !important;
-    color:var(--ink) !important;
-}
-
-[data-testid="stMarkdownContainer"] p {
-    color:var(--muted);
-}
-
-hr {border-color:var(--line)!important;}
-
-.topbar {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:20px;
-    padding:13px 18px;
-    margin-bottom:25px;
-    background:rgba(17,22,45,.82);
-    border:1px solid var(--line);
-    border-radius:18px;
-}
-
-.logo {
-    display:flex;
-    align-items:center;
-    gap:11px;
-}
-
-.logo-mark {
-    width:41px;
-    height:41px;
-    border-radius:14px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:22px;
-    color:white;
-    background:linear-gradient(135deg,#9B7BFF,#4FCDE5);
-}
-
-.logo-name {
-    font-family:'Space Grotesk';
-    font-size:21px;
-    font-weight:700;
-    color:white;
-    letter-spacing:1px;
-}
-
-.logo-sub {
-    color:#858CAB;
-    font-size:9px;
-    letter-spacing:2px;
-    font-weight:700;
-}
-
-.navlinks {
-    display:flex;
-    gap:18px;
-    align-items:center;
-    flex-wrap:wrap;
-}
-
-.navlinks a {
-    color:#C2C6DC!important;
-    font-size:11px;
-    font-weight:800;
-    text-decoration:none!important;
-}
-
-.navlinks a:hover {color:var(--cyan)!important;}
-
-.hero {
-    overflow:hidden;
-    border-radius:28px;
-    border:1px solid rgba(190,180,255,.22);
-    background:
-    linear-gradient(100deg,rgba(9,11,26,.98),rgba(18,19,48,.88),rgba(28,25,64,.62)),
-    url('https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=1800&q=85') center/cover;
-    padding:58px 52px;
-    min-height:370px;
-    box-shadow:0 22px 70px rgba(0,0,0,.24);
-}
-
-.eyebrow,.kicker {
-    color:var(--cyan);
-    font-size:10px;
-    font-weight:800;
-    letter-spacing:2.5px;
-}
-
-.hero h1 {
-    font-size:clamp(38px,5vw,65px);
-    line-height:1.05;
-    max-width:750px;
-    margin:17px 0;
-}
-
-.gradient-text {
-    background:linear-gradient(90deg,#C5AEFF,#67DDEC,#FF9BC8);
-    -webkit-background-clip:text;
-    background-clip:text;
-    color:transparent;
-}
-
-.hero-copy {
-    max-width:620px;
-    color:#B9BED5;
-    font-size:15px;
-    line-height:1.8;
-}
-
-.pills {
-    display:flex;
-    gap:9px;
-    flex-wrap:wrap;
-    margin-top:24px;
-}
-
-.pill {
-    padding:8px 13px;
-    border-radius:30px;
-    border:1px solid rgba(150,140,255,.3);
-    background:rgba(126,104,255,.13);
-    color:#DDD5FF;
-    font-size:10px;
-    font-weight:800;
-    letter-spacing:1px;
-}
-
-.section {padding-top:58px;scroll-margin-top:22px;}
-
-.section-title {
-    font-size:31px;
-    font-weight:700;
-    margin:7px 0 5px;
-}
-
-.section-desc {
-    color:var(--muted);
-    font-size:13px;
-    line-height:1.7;
-    max-width:760px;
-    margin-bottom:22px;
-}
-
-.glass {
-    background:linear-gradient(145deg,rgba(24,29,56,.97),rgba(14,18,38,.98));
-    border:1px solid var(--line);
-    border-radius:20px;
-    padding:22px;
-    box-shadow:0 12px 35px rgba(0,0,0,.13);
-}
-
-.stat {min-height:122px;}
-
-.stat-label {
-    color:#9299B9;
-    font-size:10px;
-    font-weight:800;
-    letter-spacing:1.6px;
-}
-
-.stat-value {
-    font-family:'Space Grotesk';
-    font-size:30px;
-    font-weight:700;
-    color:white;
-    margin-top:12px;
-}
-
-.stat-note {
-    color:#9299B9;
-    font-size:11px;
-    margin-top:3px;
-}
-
-.feature {
-    background:linear-gradient(145deg,rgba(24,29,56,.96),rgba(13,17,35,.98));
-    border:1px solid var(--line);
-    border-radius:18px;
-    padding:20px;
-    min-height:155px;
-}
-
-.feature-icon {
-    width:39px;
-    height:39px;
-    border-radius:13px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:rgba(155,123,255,.15);
-    color:#D2C4FF;
-    font-size:19px;
-}
-
-.feature h4 {font-size:15px;margin:13px 0 7px;}
-
-.feature p {
-    font-size:12px;
-    line-height:1.65;
-    margin:0;
-    color:#A4AAC5;
-}
-
-.result {
-    padding:22px;
-    border-radius:18px;
-    background:linear-gradient(110deg,rgba(128,96,255,.2),rgba(54,190,218,.1));
-    border:1px solid rgba(164,145,255,.3);
-    margin:12px 0;
-}
-
-.result-label {
-    font-size:10px;
-    letter-spacing:2px;
-    font-weight:800;
-    color:#B7A7FF;
-}
-
-.result-name {
-    font-family:'Space Grotesk';
-    font-size:31px;
-    font-weight:700;
-    color:white;
-    margin-top:7px;
-}
-
-.result-sub {color:#B0B5D0;font-size:12px;margin-top:4px;}
-
-.note {color:#858CAB;font-size:10px;line-height:1.6;}
-
-.image-caption {color:#B6BAD2;font-size:11px;margin-top:8px;line-height:1.6;}
-
-.footer {
-    margin-top:65px;
-    padding:25px 0;
-    border-top:1px solid var(--line);
-    text-align:center;
-    color:#7D85A5;
-    font-size:11px;
-}
-
-.stTextArea textarea,
-.stTextInput input,
-.stSelectbox div[data-baseweb="select"] {
-    background:#0D1228!important;
-    color:#F7F5FF!important;
-    border:1px solid rgba(176,183,255,.2)!important;
-    border-radius:12px!important;
-}
-
-.stButton>button,
-.stDownloadButton>button {
-    background:linear-gradient(105deg,#8D6CFF,#4BBFD9)!important;
-    color:white!important;
-    border:0!important;
-    border-radius:12px!important;
-    min-height:44px;
-    font-weight:800;
-}
-
-.stFileUploader section {
-    background:#11162D;
-    border:1px dashed rgba(175,183,255,.3);
-    border-radius:14px;
-}
-
-[data-testid="stDataFrame"] {
-    border:1px solid var(--line);
-    border-radius:12px;
-    overflow:hidden;
-}
-</style>
-""", unsafe_allow_html=True)
-
-
-# ---------- MODEL LOADING ----------
 
 LABELS = {
     0: "Negative",
@@ -346,11 +36,392 @@ LABELS = {
     2: "Positive"
 }
 
-COLORS = {
-    "Positive": "#55D6A6",
-    "Neutral": "#A6A5C5",
-    "Negative": "#FF718B"
+# ==========================================
+# WEBSITE DESIGN
+# ==========================================
+
+st.markdown("""
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap');
+
+:root {
+    --bg: #F5EFE5;
+    --panel: #FFFCF7;
+    --panel2: #EDE2D3;
+    --ink: #493326;
+    --muted: #8B7767;
+    --line: rgba(105, 75, 52, .14);
+    --brown: #8B6248;
+    --tan: #C4A484;
+    --beige: #E6D6C3;
 }
+
+html {
+    scroll-behavior: smooth;
+}
+
+.stApp {
+    background:
+        radial-gradient(ellipse at 10% 0%, #E9DCCB, transparent 38%),
+        linear-gradient(180deg, #F8F3EB, #F2E9DC);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+.block-container {
+    max-width: 1440px;
+    padding-top: 1.1rem;
+    padding-bottom: 4rem;
+}
+
+#MainMenu, footer {
+    visibility: hidden;
+}
+
+h1, h2, h3, h4 {
+    font-family: 'Playfair Display', serif !important;
+    color: var(--ink) !important;
+}
+
+[data-testid="stMarkdownContainer"] p {
+    color: var(--muted);
+}
+
+hr {
+    border-color: var(--line) !important;
+}
+
+/* NAVIGATION */
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 15px 20px;
+    margin-bottom: 25px;
+    background: rgba(255,252,247,.9);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(82,55,35,.06);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.logo-mark {
+    width: 41px;
+    height: 41px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: white;
+    background: linear-gradient(135deg,#8B6248,#C4A484);
+}
+
+.logo-name {
+    font-family: 'Playfair Display';
+    font-size: 23px;
+    font-weight: 800;
+    color: #493326;
+    letter-spacing: 1px;
+}
+
+.logo-sub {
+    color: #A18D7B;
+    font-size: 9px;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+.navlinks {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.navlinks a {
+    color: #72553F !important;
+    font-size: 11px;
+    font-weight: 800;
+    text-decoration: none !important;
+}
+
+.navlinks a:hover {
+    color: #B1845F !important;
+}
+
+/* HERO SECTION */
+
+.hero {
+    overflow: hidden;
+    border-radius: 28px;
+    border: 1px solid rgba(105,75,52,.16);
+    background:
+        linear-gradient(100deg,rgba(245,239,229,.97),rgba(237,226,211,.88)),
+        url('https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?auto=format&fit=crop&w=1800&q=85') center/cover;
+    padding: 65px 52px;
+    min-height: 370px;
+    box-shadow: 0 22px 60px rgba(82,55,35,.10);
+}
+
+.eyebrow, .kicker {
+    color: #9B7253;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+}
+
+.hero h1 {
+    font-size: clamp(38px,5vw,65px);
+    line-height: 1.12;
+    max-width: 750px;
+    margin: 17px 0;
+}
+
+.gradient-text {
+    background: linear-gradient(90deg,#6B4732,#A77A56,#C39B76);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.hero-copy {
+    max-width: 620px;
+    color: #796452;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.pills {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+}
+
+.pill {
+    padding: 8px 13px;
+    border-radius: 30px;
+    border: 1px solid rgba(139,98,72,.22);
+    background: rgba(196,164,132,.19);
+    color: #72513B;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+/* SECTION HEADINGS */
+
+.section {
+    padding-top: 58px;
+    scroll-margin-top: 22px;
+}
+
+.section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 34px;
+    font-weight: 700;
+    margin: 7px 0 5px;
+    color: #493326;
+}
+
+.section-desc {
+    color: #8B7767;
+    font-size: 13px;
+    line-height: 1.7;
+    max-width: 760px;
+    margin-bottom: 22px;
+}
+
+/* CARDS */
+
+.glass, .feature {
+    background: #FFFCF7;
+    border: 1px solid rgba(105,75,52,.13);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 12px 35px rgba(82,55,35,.055);
+}
+
+.stat {
+    min-height: 122px;
+}
+
+.stat-label {
+    color: #A18D7B;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+}
+
+.stat-value {
+    font-family: 'Playfair Display';
+    font-size: 32px;
+    font-weight: 700;
+    color: #493326;
+    margin-top: 12px;
+}
+
+.stat-note {
+    color: #95816E;
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.feature {
+    min-height: 155px;
+}
+
+.feature-icon {
+    width: 39px;
+    height: 39px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #EDE2D3;
+    color: #8B6248;
+    font-size: 19px;
+}
+
+.feature h4 {
+    font-size: 17px;
+    margin: 13px 0 7px;
+}
+
+.feature p {
+    font-size: 12px;
+    line-height: 1.65;
+    margin: 0;
+    color: #8B7767;
+}
+
+/* RESULTS */
+
+.result {
+    padding: 22px;
+    border-radius: 18px;
+    background: linear-gradient(110deg,#F0E5D7,#E9D9C7);
+    border: 1px solid rgba(139,98,72,.22);
+    margin: 12px 0;
+}
+
+.result-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 800;
+    color: #9B7253;
+}
+
+.result-name {
+    font-family: 'Playfair Display';
+    font-size: 32px;
+    font-weight: 700;
+    color: #493326;
+    margin-top: 7px;
+}
+
+.result-sub {
+    color: #806A57;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.note {
+    color: #95816E;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.image-caption {
+    color: #806A57;
+    font-size: 11px;
+    margin-top: 8px;
+    line-height: 1.6;
+}
+
+/* FOOTER */
+
+.footer {
+    margin-top: 65px;
+    padding: 25px 0;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    color: #95816E;
+    font-size: 11px;
+}
+
+/* INPUTS */
+
+.stTextArea textarea,
+.stTextInput input,
+.stSelectbox div[data-baseweb="select"] {
+    background: #FFFCF7 !important;
+    color: #493326 !important;
+    border: 1px solid rgba(105,75,52,.22) !important;
+    border-radius: 12px !important;
+}
+
+.stTextArea textarea:focus,
+.stTextInput input:focus {
+    border-color: #A77A56 !important;
+    box-shadow: 0 0 0 1px #A77A56 !important;
+}
+
+.stButton>button,
+.stDownloadButton>button {
+    background: linear-gradient(105deg,#8B6248,#B58A65) !important;
+    color: white !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    min-height: 44px;
+    font-weight: 800;
+    box-shadow: 0 8px 22px rgba(139,98,72,.17);
+}
+
+.stButton>button:hover,
+.stDownloadButton>button:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.stFileUploader section {
+    background: #FFFCF7;
+    border: 1px dashed rgba(139,98,72,.35);
+    border-radius: 14px;
+}
+
+.stFileUploader label,
+.stTextArea label,
+.stSelectbox label {
+    color: #72553F !important;
+}
+
+[data-testid="stDataFrame"] {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# ==========================================
+# LOAD TRAINED MODEL
+# ==========================================
 
 @st.cache_resource
 def load_assets():
@@ -370,20 +441,23 @@ def load_assets():
 
 
 try:
+
     model, vectorizer, stop_words, stemmer = load_assets()
 
 except Exception as error:
 
     st.error(
-        "Could not load the model. Keep sentiment_model.pkl "
-        "and tfidf_vectorizer.pkl in the same GitHub folder as app.py."
+        "Could not load the model. Make sure sentiment_model.pkl "
+        "and tfidf_vectorizer.pkl are in the same folder as app.py."
     )
 
     st.exception(error)
     st.stop()
 
 
-# ---------- TEXT PREPROCESSING ----------
+# ==========================================
+# TEXT PREPROCESSING
+# ==========================================
 
 def clean_text(text):
 
@@ -405,7 +479,9 @@ def clean_text(text):
     return " ".join(tokens)
 
 
-# ---------- PREDICTION FUNCTION ----------
+# ==========================================
+# SENTIMENT PREDICTION
+# ==========================================
 
 def analyze(text):
 
@@ -422,7 +498,9 @@ def analyze(text):
     return sentiment, confidence, probabilities, vector
 
 
-# ---------- REUSABLE UI FUNCTIONS ----------
+# ==========================================
+# REUSABLE FUNCTIONS
+# ==========================================
 
 def heading(kicker, title, description):
 
@@ -446,21 +524,30 @@ def style_chart(fig, height=300):
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(
             family="DM Sans",
-            color="#B7BDD6",
+            color="#806A57",
             size=11
         ),
         margin=dict(l=10,r=10,t=25,b=10),
-        legend=dict(orientation="h",y=1.12,x=0)
+        legend=dict(
+            orientation="h",
+            y=1.12,
+            x=0
+        )
     )
 
-    fig.update_xaxes(gridcolor="rgba(180,190,255,.09)")
-    fig.update_yaxes(gridcolor="rgba(180,190,255,.09)")
+    fig.update_xaxes(
+        gridcolor="rgba(105,75,52,.09)"
+    )
+
+    fig.update_yaxes(
+        gridcolor="rgba(105,75,52,.09)"
+    )
 
     return fig
 
 
 # ==========================================
-# TOP NAVIGATION
+# NAVIGATION AND HERO
 # ==========================================
 
 st.markdown("""
@@ -468,6 +555,7 @@ st.markdown("""
 
     <div class="logo">
         <div class="logo-mark">✦</div>
+
         <div>
             <div class="logo-name">SENTI-X</div>
             <div class="logo-sub">SOCIAL INTELLIGENCE ENGINE</div>
@@ -517,7 +605,9 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ---------- STATISTICS ----------
+# ==========================================
+# STATISTICS
+# ==========================================
 
 s1,s2,s3 = st.columns(3)
 
@@ -527,7 +617,7 @@ stats = [
     ("CLASSIFIER","LR","Logistic Regression")
 ]
 
-for col, item in zip([s1,s2,s3], stats):
+for col, item in zip([s1,s2,s3],stats):
 
     with col:
 
@@ -543,7 +633,9 @@ for col, item in zip([s1,s2,s3], stats):
         )
 
 
-# ---------- FEATURES ----------
+# ==========================================
+# FEATURES
+# ==========================================
 
 heading(
     "THE EXPERIENCE",
@@ -559,7 +651,7 @@ features = [
     ("▦","Bulk intelligence","Upload a CSV, analyze many comments together, and export the predictions.")
 ]
 
-for col, item in zip([f1,f2,f3], features):
+for col,item in zip([f1,f2,f3],features):
 
     with col:
 
@@ -579,7 +671,10 @@ for col, item in zip([f1,f2,f3], features):
 # 01 - SENTIMENT ANALYZER
 # ==========================================
 
-st.markdown('<div id="analyzer"></div>',unsafe_allow_html=True)
+st.markdown(
+    '<div id="analyzer"></div>',
+    unsafe_allow_html=True
+)
 
 heading(
     "01 / LIVE ANALYSIS",
@@ -624,7 +719,7 @@ with right:
 
         else:
 
-            sentiment, confidence, probs, _ = analyze(single_text)
+            sentiment,confidence,probs,_ = analyze(single_text)
 
             st.markdown(
                 f"""
@@ -660,7 +755,10 @@ with right:
                 color_discrete_map=COLORS
             )
 
-            fig.update_yaxes(tickformat=".0%", range=[0,1.15])
+            fig.update_yaxes(
+                tickformat=".0%",
+                range=[0,1.15]
+            )
 
             st.plotly_chart(
                 style_chart(fig,260),
@@ -675,17 +773,23 @@ with right:
         st.markdown(
             """
             <div class="glass" style="min-height:295px">
-                <div style="font-size:42px">◈</div>
-                <div class="stat-label">YOUR RESULTS WILL APPEAR HERE</div>
 
-                <div style="font-family:Space Grotesk;font-size:24px;
-                color:white;font-weight:700;margin-top:12px">
+                <div style="font-size:42px">◈</div>
+
+                <div class="stat-label">
+                    YOUR RESULTS WILL APPEAR HERE
+                </div>
+
+                <div style="font-family:Playfair Display;
+                font-size:26px;color:#493326;font-weight:700;
+                margin-top:12px">
                     Ready when you are.
                 </div>
 
                 <div class="stat-note" style="line-height:1.8;margin-top:8px">
                     Enter a comment and start a scan to reveal its sentiment breakdown.
                 </div>
+
             </div>
             """,
             unsafe_allow_html=True
@@ -696,7 +800,10 @@ with right:
 # 02 - SENTIMENT COMPARISON
 # ==========================================
 
-st.markdown('<div id="battle"></div>',unsafe_allow_html=True)
+st.markdown(
+    '<div id="battle"></div>',
+    unsafe_allow_html=True
+)
 
 heading(
     "02 / COMPARISON LAB",
@@ -725,7 +832,10 @@ with bb:
     )
 
 
-if st.button("⚔  Compare these comments",use_container_width=True):
+if st.button(
+    "⚔  Compare these comments",
+    use_container_width=True
+):
 
     if not text_a.strip() or not text_b.strip():
 
@@ -782,7 +892,10 @@ if st.button("⚔  Compare these comments",use_container_width=True):
 # 03 - BULK CSV ANALYSIS
 # ==========================================
 
-st.markdown('<div id="bulk"></div>',unsafe_allow_html=True)
+st.markdown(
+    '<div id="bulk"></div>',
+    unsafe_allow_html=True
+)
 
 heading(
     "03 / BATCH PROCESSING",
@@ -932,7 +1045,10 @@ if "senti_x_results" in st.session_state:
 # 04 - DATASET INSIGHTS
 # ==========================================
 
-st.markdown('<div id="insights"></div>',unsafe_allow_html=True)
+st.markdown(
+    '<div id="insights"></div>',
+    unsafe_allow_html=True
+)
 
 heading(
     "04 / MODEL INSIGHTS",
@@ -992,7 +1108,9 @@ with i2:
     )
 
 
-# ---------- EXPLAINABLE AI ----------
+# ==========================================
+# EXPLAINABLE AI
+# ==========================================
 
 st.markdown("#### Explain a prediction")
 
@@ -1071,8 +1189,8 @@ if st.button(
                 orientation="h",
                 color="Direction",
                 color_discrete_map={
-                    "Supports selected class":"#55D6A6",
-                    "Opposes selected class":"#FF718B"
+                    "Supports selected class":"#71866B",
+                    "Opposes selected class":"#A65F4F"
                 }
             )
 
@@ -1096,7 +1214,10 @@ if st.button(
 # 05 - ABOUT THE PROJECT
 # ==========================================
 
-st.markdown('<div id="about"></div>',unsafe_allow_html=True)
+st.markdown(
+    '<div id="about"></div>',
+    unsafe_allow_html=True
+)
 
 heading(
     "05 / THE PROJECT",
@@ -1144,7 +1265,9 @@ for col,item in zip([im1,im2,im3],images):
         )
 
 
-# ---------- TECHNOLOGIES ----------
+# ==========================================
+# TECHNOLOGIES
+# ==========================================
 
 t1,t2,t3,t4 = st.columns(4)
 
@@ -1172,13 +1295,16 @@ for col,item in zip([t1,t2,t3,t4],technologies):
         )
 
 
-# ---------- FOOTER ----------
+# ==========================================
+# FOOTER
+# ==========================================
 
 st.markdown("""
 <div class="footer">
 
-    <div style="font-family:Space Grotesk;font-size:19px;
-    color:#EEE9FF;font-weight:700;letter-spacing:2px">
+    <div style="font-family:Playfair Display;
+    font-size:23px;color:#493326;font-weight:800;
+    letter-spacing:2px">
         ✦ SENTI-X
     </div>
 
