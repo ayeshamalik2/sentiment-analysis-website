@@ -1,33 +1,25 @@
 
 import streamlit as st
+import pandas as pd
+import numpy as np
 import joblib
 import re
-import nltk
-import pandas as pd
 import plotly.express as px
+from collections import Counter
 
-from nltk.corpus import stopwords
-from nltk.tokenize import word_tokenize
-from nltk.stem import PorterStemmer
-
-# ==========================================
-# 1. PAGE CONFIGURATION
-# ==========================================
+# ---------------- PAGE CONFIG ----------------
 
 st.set_page_config(
-    page_title="SentiAI | Premium Intelligence",
+    page_title="SENTI-X | Social Intelligence Engine",
     page_icon="🧠",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ==========================================
-# 2. PREMIUM CSS DESIGN
-# ==========================================
+# ---------------- THEME ----------------
 
 st.markdown("""
 <style>
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"] {
@@ -36,187 +28,118 @@ html, body, [class*="css"] {
 
 .stApp {
     background:
-    radial-gradient(ellipse at 10% 0%, #292052 0%, transparent 35%),
-    linear-gradient(135deg, #0B1020, #11182D 60%, #17152E);
-    color: #F8FAFC;
+    radial-gradient(circle at 10% 10%, #172554 0%, transparent 30%),
+    radial-gradient(circle at 90% 20%, #312e81 0%, transparent 25%),
+    #070b18;
+    color: #f8fafc;
 }
 
-[data-testid="stHeader"] {
-    background: transparent;
+section[data-testid="stSidebar"] {
+    background: #0d1427;
+    border-right: 1px solid #263451;
 }
 
-[data-testid="stSidebar"] {
-    background: #11172A;
-    border-right: 1px solid #303651;
+.hero {
+    padding: 35px;
+    border: 1px solid #34466b;
+    border-radius: 22px;
+    background: linear-gradient(120deg,#111d3b,#202052,#102d43);
+    margin-bottom: 25px;
 }
 
-[data-testid="stSidebar"] * {
-    color: #E2E8F0;
-}
-
-.main-title {
-    font-size: 43px;
+.hero h1 {
+    font-size: 42px;
     font-weight: 800;
-    color: #FFFFFF;
-    letter-spacing: -1.5px;
+    color: white;
+    margin-bottom: 5px;
 }
 
-.gradient-text {
-    background: linear-gradient(90deg,#A78BFA,#60A5FA);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.subtitle {
-    color: #A5B0CC;
+.hero p {
+    color: #a5b4fc;
     font-size: 15px;
 }
 
-.glass-card {
-    background: linear-gradient(
-        135deg,
-        rgba(43,51,88,0.85),
-        rgba(25,32,57,0.95)
-    );
-    border: 1px solid rgba(167,139,250,0.23);
-    border-radius: 18px;
-    padding: 23px;
-    margin-bottom: 15px;
-    box-shadow: 0 10px 35px rgba(0,0,0,0.15);
+.metric-card {
+    background: linear-gradient(145deg,#111c35,#172746);
+    border: 1px solid #34476c;
+    border-radius: 16px;
+    padding: 22px;
+    min-height: 115px;
 }
 
 .metric-label {
-    color: #A5B0CC;
+    color: #9caecb;
     font-size: 13px;
 }
 
 .metric-value {
-    color: white;
+    color: #ffffff;
     font-size: 30px;
     font-weight: 800;
+    margin-top: 7px;
 }
 
-.stButton > button {
-    background: linear-gradient(90deg,#7856E8,#4F75E8);
+.result-card {
+    background: linear-gradient(135deg,#172746,#25265a);
+    border: 1px solid #5865a7;
+    border-radius: 18px;
+    padding: 25px;
+    text-align: center;
+}
+
+.result-label {
+    font-size: 30px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+div.stButton > button {
+    background: linear-gradient(90deg,#6366f1,#06b6d4);
     color: white;
     border: none;
-    border-radius: 11px;
-    height: 48px;
+    border-radius: 10px;
     font-weight: 700;
-    transition: 0.2s;
+    min-height: 45px;
 }
 
-.stButton > button:hover {
-    border: 1px solid #B9A7FF;
-    color: white;
-    transform: translateY(-2px);
-}
-
-.stTextArea textarea {
-    background: #151D34;
-    color: white;
-    border: 1px solid #414B70;
-    border-radius: 12px;
-}
-
-.stTextArea textarea:focus {
-    border-color: #A78BFA;
-}
-
-div[data-testid="stMetric"] {
-    background: #1A2340;
-    border: 1px solid #353F62;
-    border-radius: 15px;
-    padding: 17px;
-}
-
-div[data-testid="stMetricLabel"] {
-    color: #B7C2DE;
-}
-
-div[data-testid="stMetricValue"] {
+div.stButton > button:hover {
+    border: 1px solid #a5b4fc;
     color: white;
 }
 
 h1, h2, h3 {
-    color: #FFFFFF;
+    color: #f8fafc !important;
 }
 
-.stTabs [data-baseweb="tab"] {
-    color: #C7D2FE;
+.stTextArea textarea, .stTextInput input {
+    background: #111c35 !important;
+    color: white !important;
+    border: 1px solid #34476c !important;
 }
 
-hr {
-    border-color: #343B5A;
-}
-
-.footer {
-    text-align: center;
-    color: #8290B1;
-    font-size: 12px;
-    padding: 20px;
+div[data-testid="stDataFrame"] {
+    border: 1px solid #34476c;
+    border-radius: 12px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# 3. LOAD TRAINED MODEL
-# ==========================================
+# ---------------- LOAD MODEL ----------------
 
 @st.cache_resource
-def load_model():
-
-    nltk.download("punkt", quiet=True)
-    nltk.download("punkt_tab", quiet=True)
-    nltk.download("stopwords", quiet=True)
-
+def load_assets():
     model = joblib.load("sentiment_model.pkl")
     vectorizer = joblib.load("tfidf_vectorizer.pkl")
-
     return model, vectorizer
 
-
 try:
-    model, tfidf = load_model()
-    model_ready = True
-
+    model, vectorizer = load_assets()
 except Exception as e:
-    st.error("Unable to load the trained model.")
-    st.exception(e)
+    st.error(f"Could not load model files: {e}")
     st.stop()
 
-# ==========================================
-# 4. TEXT PREPROCESSING
-# ==========================================
-
-stop_words = set(stopwords.words("english"))
-stop_words -= {"not", "no", "nor"}
-
-stemmer = PorterStemmer()
-
-def preprocess_text(text):
-
-    text = str(text).lower()
-
-    text = re.sub(r"http\S+|www\S+", "", text)
-    text = re.sub(r"@\w+", "", text)
-    text = re.sub(r"#", "", text)
-    text = re.sub(r"[^a-zA-Z\s]", "", text)
-
-    tokens = word_tokenize(text)
-
-    tokens = [
-        stemmer.stem(word)
-        for word in tokens
-        if word not in stop_words
-    ]
-
-    return " ".join(tokens)
-
-# ==========================================
-# 5. SENTIMENT PREDICTION
-# ==========================================
+# ---------------- SENTIMENT LOGIC ----------------
 
 LABELS = {
     0: "Negative",
@@ -224,514 +147,499 @@ LABELS = {
     2: "Positive"
 }
 
-def analyze_sentiment(comment):
+COLORS = {
+    "Negative": "#ef4444",
+    "Neutral": "#f59e0b",
+    "Positive": "#22c55e"
+}
 
-    cleaned = preprocess_text(comment)
+ICONS = {
+    "Negative": "🔴",
+    "Neutral": "🟡",
+    "Positive": "🟢"
+}
 
-    if not cleaned.strip():
-        return None
+def clean_text(text):
+    text = str(text).lower()
+    text = re.sub(r"http\S+|www\S+", "", text)
+    text = re.sub(r"@\w+", "", text)
+    text = re.sub(r"#", "", text)
+    text = re.sub(r"[^a-zA-Z\s']", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
 
-    vector = tfidf.transform([cleaned])
-
-    prediction = int(model.predict(vector)[0])
-
-    sentiment = LABELS.get(
-        prediction,
-        f"Class {prediction}"
-    )
-
+def analyze(text):
+    cleaned = clean_text(text)
+    vector = vectorizer.transform([cleaned])
+    prediction = model.predict(vector)[0]
     probabilities = model.predict_proba(vector)[0]
 
-    # Confidence of predicted class
-    confidence = max(probabilities) * 100
+    sentiment = LABELS.get(int(prediction), str(prediction))
+    confidence = float(np.max(probabilities)) * 100
 
-    return {
-        "Comment": comment,
-        "Sentiment": sentiment,
-        "Confidence": round(confidence, 2)
-    }
+    return sentiment, confidence, probabilities, vector
 
-# ==========================================
-# 6. SESSION HISTORY
-# ==========================================
+# ---------------- SIDEBAR ----------------
 
-if "history" not in st.session_state:
-    st.session_state.history = []
+st.sidebar.markdown("# 🧠 SENTI-X")
+st.sidebar.caption("SOCIAL INTELLIGENCE ENGINE")
+st.sidebar.markdown("---")
 
-# ==========================================
-# 7. SIDEBAR
-# ==========================================
+page = st.sidebar.radio(
+    "NAVIGATION",
+    [
+        "Command Center",
+        "AI Analysis Studio",
+        "Sentiment Battle Arena",
+        "Dataset Intelligence",
+        "Intelligence Observatory",
+        "Explainable AI Lab",
+        "About SENTI-X"
+    ]
+)
 
-with st.sidebar:
+st.sidebar.markdown("---")
+st.sidebar.success("AI MODEL ONLINE")
+st.sidebar.caption("Logistic Regression • TF-IDF")
+st.sidebar.caption("10,000 Features • 3 Classes")
 
-    st.markdown("""
-    <div style="padding:12px 0 25px 0;">
-        <h1 style="font-size:30px;margin:0;">
-            🧠 SENTI<span style="color:#A78BFA;">AI</span>
-        </h1>
-        <p style="color:#8FA0C5;font-size:12px;">
-            PREMIUM INTELLIGENCE PLATFORM
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("---")
-
-    page = st.radio(
-        "NAVIGATION",
-        [
-            "🏠 Dashboard",
-            "🔍 Single Analysis",
-            "📁 Bulk Analysis",
-            "📊 Analytics",
-            "🤖 About Model"
-        ]
-    )
-
-    st.markdown("---")
-
-    st.markdown("### SYSTEM STATUS")
-
-    st.success("AI Model Loaded")
-
-    st.caption("Algorithm: Logistic Regression")
-    st.caption("Features: TF-IDF")
-    st.caption("Classification: 3 Classes")
-
-    st.markdown("---")
-
-    st.caption("SentiAI Version 2.0")
-
-# ==========================================
-# 8. HEADER
-# ==========================================
+# ---------------- HEADER ----------------
 
 st.markdown("""
-<div class="main-title">
-    SentiAI <span class="gradient-text">Intelligence</span>
-</div>
-
-<div class="subtitle">
-    Advanced Social Media Sentiment Analysis Platform
-    &nbsp; • &nbsp; Machine Learning Powered
+<div class="hero">
+<h1>🧠 SENTI-X</h1>
+<p>THE SOCIAL INTELLIGENCE ENGINE</p>
+<p>Transforming social conversations into actionable intelligence.</p>
 </div>
 """, unsafe_allow_html=True)
 
-st.markdown("---")
+# ---------------- COMMAND CENTER ----------------
 
-# ==========================================
-# 9. DASHBOARD
-# ==========================================
+if page == "Command Center":
 
-if page == "🏠 Dashboard":
-
-    st.markdown("## ✨ Welcome to SentiAI")
-
-    st.markdown("""
-    <p style="color:#A5B0CC;">
-    Transform social media comments into meaningful
-    sentiment insights with artificial intelligence.
-    </p>
-    """, unsafe_allow_html=True)
-
-    history = pd.DataFrame(st.session_state.history)
-
-    total = len(history)
-
-    if total:
-        positive = int(
-            (history["Sentiment"] == "Positive").sum()
-        )
-
-        negative = int(
-            (history["Sentiment"] == "Negative").sum()
-        )
-
-        neutral = int(
-            (history["Sentiment"] == "Neutral").sum()
-        )
-
-    else:
-        positive = negative = neutral = 0
-
-    st.markdown("### 📈 Analysis Overview")
+    st.subheader("⚡ Intelligence Command Center")
+    st.write("Welcome to your AI-powered sentiment analysis platform.")
 
     c1, c2, c3, c4 = st.columns(4)
 
-    c1.metric("Total Analyzed", total)
-    c2.metric("😊 Positive", positive)
-    c3.metric("😠 Negative", negative)
-    c4.metric("😐 Neutral", neutral)
+    metrics = [
+        ("AI ALGORITHM", "Logistic Regression"),
+        ("FEATURE SPACE", "10,000"),
+        ("SENTIMENT CLASSES", "03"),
+        ("MODEL STATUS", "ONLINE")
+    ]
 
-    st.markdown("### 🚀 Quick Analysis")
+    for col, (label, value) in zip([c1,c2,c3,c4], metrics):
+        col.markdown(f"""
+        <div class="metric-card">
+        <div class="metric-label">{label}</div>
+        <div class="metric-value">{value}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
-    quick_comment = st.text_area(
-        "Enter a comment to analyze",
-        placeholder="I absolutely love this product!",
-        height=110,
-        key="dashboard_input"
-    )
+    st.markdown("### 🚀 Platform Capabilities")
 
-    if st.button("✨ Analyze Now", key="dashboard_button"):
+    a,b,c = st.columns(3)
 
-        if not quick_comment.strip():
-            st.warning("Please enter a comment.")
+    with a:
+        st.markdown("#### 🎯 AI Prediction")
+        st.write("Analyze social media comments instantly.")
 
-        else:
-            result = analyze_sentiment(quick_comment)
+    with b:
+        st.markdown("#### 📊 Data Intelligence")
+        st.write("Discover sentiment patterns in large datasets.")
 
-            if result:
-                st.session_state.history.append(result)
+    with c:
+        st.markdown("#### 🔍 Explainable AI")
+        st.write("Explore words contributing to model predictions.")
 
-                st.session_state.last_result = result
+    st.info("Navigate through the sidebar to explore the intelligence modules.")
 
-                st.rerun()
+# ---------------- SINGLE ANALYSIS ----------------
 
-            else:
-                st.warning("Please enter meaningful text.")
+elif page == "AI Analysis Studio":
 
-    if "last_result" in st.session_state:
-
-        result = st.session_state.last_result
-
-        st.markdown("### Latest Prediction")
-
-        if result["Sentiment"] == "Positive":
-            st.success("😊 Positive Sentiment")
-
-        elif result["Sentiment"] == "Negative":
-            st.error("😠 Negative Sentiment")
-
-        else:
-            st.info("😐 Neutral Sentiment")
-
-        st.metric(
-            "Confidence Score",
-            f'{result["Confidence"]}%'
-        )
-
-# ==========================================
-# 10. SINGLE ANALYSIS
-# ==========================================
-
-elif page == "🔍 Single Analysis":
-
-    st.markdown("## 🔍 Intelligent Comment Analysis")
-
-    st.caption(
-        "Enter a social media comment to identify its sentiment."
-    )
+    st.subheader("🎯 AI Analysis Studio")
+    st.write("Enter a social media comment to discover its sentiment.")
 
     comment = st.text_area(
-        "Your Comment",
-        height=160,
-        placeholder="Write your comment here..."
+        "ENTER YOUR COMMENT",
+        placeholder="Example: This product is absolutely amazing!",
+        height=150
     )
 
-    if st.button("✨ ANALYZE SENTIMENT"):
+    if st.button("🚀 ANALYZE SENTIMENT", use_container_width=True):
 
         if not comment.strip():
-            st.warning("Please enter a comment.")
+            st.warning("Please enter a comment first.")
 
         else:
+            sentiment, confidence, probabilities, vector = analyze(comment)
 
-            result = analyze_sentiment(comment)
+            st.markdown("### AI Prediction")
 
-            if result is None:
-                st.warning("Please enter meaningful English text.")
+            st.markdown(f"""
+            <div class="result-card">
+            <div class="result-label">{ICONS[sentiment]} {sentiment}</div>
+            <p>Model probability score: {confidence:.2f}%</p>
+            </div>
+            """, unsafe_allow_html=True)
 
+            st.markdown("### Probability Distribution")
+
+            probability_df = pd.DataFrame({
+                "Sentiment": [LABELS[int(x)] for x in model.classes_],
+                "Probability": probabilities
+            })
+
+            fig = px.bar(
+                probability_df,
+                x="Sentiment",
+                y="Probability",
+                color="Sentiment",
+                color_discrete_map=COLORS,
+                range_y=[0,1]
+            )
+
+            fig.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)"
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+
+            st.caption("Probabilities are model scores and are not guaranteed to represent calibrated certainty.")
+
+            st.session_state["last_analysis"] = {
+                "comment": comment,
+                "sentiment": sentiment,
+                "confidence": confidence
+            }
+
+# ---------------- BATTLE ARENA ----------------
+
+elif page == "Sentiment Battle Arena":
+
+    st.subheader("⚔️ Sentiment Battle Arena")
+    st.write("Compare two comments using the same trained AI model.")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        text1 = st.text_area("COMMENT A", height=150)
+
+    with col2:
+        text2 = st.text_area("COMMENT B", height=150)
+
+    if st.button("⚡ START SENTIMENT BATTLE", use_container_width=True):
+
+        if not text1.strip() or not text2.strip():
+            st.warning("Enter both comments.")
+
+        else:
+            s1, p1, _, _ = analyze(text1)
+            s2, p2, _, _ = analyze(text2)
+
+            a,b = st.columns(2)
+
+            with a:
+                st.markdown(f"""
+                <div class="result-card">
+                <h3>COMMENT A</h3>
+                <div class="result-label">{ICONS[s1]} {s1}</div>
+                <p>Model probability: {p1:.2f}%</p>
+                </div>
+                """, unsafe_allow_html=True)
+
+            with b:
+                st.markdown(f"""
+                <div class="result-card">
+                <h3>COMMENT B</h3>
+                <div class="result-label">{ICONS[s2]} {s2}</div>
+                <p>Model probability: {p2:.2f}%</p>
+                </div>
+                """, unsafe_allow_html=True)
+
+            st.markdown("### Comparison")
+
+            if s1 == s2:
+                st.info("Both comments have the same predicted sentiment.")
             else:
+                st.success(f"Comment A is {s1}; Comment B is {s2}.")
 
-                st.session_state.history.append(result)
+# ---------------- DATASET INTELLIGENCE ----------------
 
-                st.markdown("### 🎯 Prediction Result")
+elif page == "Dataset Intelligence":
 
-                sentiment = result["Sentiment"]
+    st.subheader("📁 Dataset Intelligence")
+    st.write("Upload a CSV file containing social media comments.")
 
-                if sentiment == "Positive":
-                    st.success("😊 POSITIVE SENTIMENT")
-
-                elif sentiment == "Negative":
-                    st.error("😠 NEGATIVE SENTIMENT")
-
-                else:
-                    st.info("😐 NEUTRAL SENTIMENT")
-
-                col1, col2 = st.columns(2)
-
-                col1.metric(
-                    "Confidence",
-                    f'{result["Confidence"]}%'
-                )
-
-                col2.metric(
-                    "Predicted Category",
-                    sentiment
-                )
-
-                st.progress(result["Confidence"] / 100)
-
-                st.markdown("### Original Comment")
-
-                st.write(comment)
-
-# ==========================================
-# 11. BULK ANALYSIS
-# ==========================================
-
-elif page == "📁 Bulk Analysis":
-
-    st.markdown("## 📁 Bulk Comment Analysis")
-
-    st.write(
-        "Upload a CSV dataset containing social media comments."
-    )
-
-    uploaded_file = st.file_uploader(
-        "Upload CSV file",
-        type=["csv"]
-    )
+    uploaded_file = st.file_uploader("UPLOAD CSV DATASET", type=["csv"])
 
     if uploaded_file:
 
         try:
-            data = pd.read_csv(uploaded_file)
+            df = pd.read_csv(uploaded_file)
 
-            st.success("Dataset uploaded successfully!")
+            st.write("### Dataset Preview")
+            st.dataframe(df.head(10), use_container_width=True)
 
-            st.markdown("### Dataset Preview")
-
-            st.dataframe(
-                data.head(10),
-                use_container_width=True
+            text_column = st.selectbox(
+                "Select the comment/text column",
+                df.columns
             )
 
-            column = st.selectbox(
-                "Select the comment column",
-                data.columns
-            )
+            if st.button("🚀 ANALYZE DATASET", use_container_width=True):
 
-            if st.button("🚀 ANALYZE DATASET"):
+                working = df.copy()
+                working[text_column] = working[text_column].fillna("").astype(str)
 
+                valid = working[text_column].str.strip().ne("")
                 results = []
 
-                comments = data[column].fillna("").astype(str)
-
                 progress = st.progress(0)
+                total = int(valid.sum())
 
-                for i, comment in enumerate(comments):
+                for i, text in enumerate(working[text_column]):
+                    if text.strip():
+                        sentiment, confidence, _, _ = analyze(text)
+                        results.append((sentiment, confidence))
+                    else:
+                        results.append(("Empty", np.nan))
 
-                    if comment.strip():
+                    progress.progress((i+1)/len(working))
 
-                        result = analyze_sentiment(comment)
+                working["Predicted Sentiment"] = [x[0] for x in results]
+                working["Model Probability (%)"] = [
+                    round(x[1],2) if pd.notna(x[1]) else np.nan
+                    for x in results
+                ]
 
-                        if result:
-                            results.append(result)
+                st.session_state["bulk_results"] = working
 
-                    progress.progress(
-                        (i + 1) / len(comments)
-                    )
-
-                if results:
-
-                    result_df = pd.DataFrame(results)
-
-                    st.session_state.history.extend(results)
-
-                    st.success(
-                        f"Successfully analyzed {len(results)} comments!"
-                    )
-
-                    st.dataframe(
-                        result_df,
-                        use_container_width=True
-                    )
-
-                    st.download_button(
-                        "⬇ Download Analysis Report",
-                        result_df.to_csv(index=False),
-                        file_name="SentiAI_Report.csv",
-                        mime="text/csv"
-                    )
-
-                else:
-                    st.warning("No valid comments were found.")
+                st.success(f"Analysis completed for {total:,} comments.")
 
         except Exception as e:
-            st.error("Unable to read this CSV file.")
-            st.exception(e)
+            st.error(f"Could not process CSV: {e}")
 
-# ==========================================
-# 12. ANALYTICS
-# ==========================================
+    if "bulk_results" in st.session_state:
 
-elif page == "📊 Analytics":
+        result_df = st.session_state["bulk_results"]
 
-    st.markdown("## 📊 Sentiment Intelligence Analytics")
+        st.markdown("### Analysis Results")
+        st.dataframe(result_df, use_container_width=True)
 
-    history = pd.DataFrame(st.session_state.history)
+        counts = result_df["Predicted Sentiment"].value_counts()
 
-    if history.empty:
-
-        st.info(
-            "No analysis data available. "
-            "Analyze comments first to generate charts."
+        fig = px.pie(
+            values=counts.values,
+            names=counts.index,
+            hole=0.55,
+            color=counts.index,
+            color_discrete_map=COLORS
         )
 
-    else:
-
-        counts = (
-            history["Sentiment"]
-            .value_counts()
-            .reindex(
-                ["Positive", "Neutral", "Negative"],
-                fill_value=0
-            )
-            .reset_index()
+        fig.update_layout(
+            template="plotly_dark",
+            paper_bgcolor="rgba(0,0,0,0)"
         )
 
-        counts.columns = ["Sentiment", "Count"]
+        st.plotly_chart(fig, use_container_width=True)
 
-        col1, col2 = st.columns(2)
+        csv = result_df.to_csv(index=False).encode("utf-8")
 
-        with col1:
-
-            fig = px.pie(
-                counts,
-                names="Sentiment",
-                values="Count",
-                hole=0.55,
-                title="Sentiment Distribution",
-                color="Sentiment",
-                color_discrete_map={
-                    "Positive": "#34D399",
-                    "Neutral": "#FBBF24",
-                    "Negative": "#F87171"
-                }
-            )
-
-            fig.update_layout(
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
-                font_color="white"
-            )
-
-            st.plotly_chart(
-                fig,
-                use_container_width=True
-            )
-
-        with col2:
-
-            fig2 = px.bar(
-                counts,
-                x="Sentiment",
-                y="Count",
-                title="Sentiment Comparison",
-                color="Sentiment",
-                color_discrete_map={
-                    "Positive": "#34D399",
-                    "Neutral": "#FBBF24",
-                    "Negative": "#F87171"
-                }
-            )
-
-            fig2.update_layout(
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
-                font_color="white"
-            )
-
-            st.plotly_chart(
-                fig2,
-                use_container_width=True
-            )
-
-        st.markdown("### 📋 Analysis History")
-
-        st.dataframe(
-            history,
+        st.download_button(
+            "⬇️ DOWNLOAD ANALYSIS REPORT",
+            data=csv,
+            file_name="senti_x_analysis.csv",
+            mime="text/csv",
             use_container_width=True
         )
 
-        st.download_button(
-            "⬇ Download Complete Report",
-            history.to_csv(index=False),
-            file_name="SentiAI_Complete_Report.csv",
-            mime="text/csv"
+# ---------------- OBSERVATORY ----------------
+
+elif page == "Intelligence Observatory":
+
+    st.subheader("📊 Intelligence Observatory")
+
+    if "bulk_results" not in st.session_state:
+        st.info("Upload and analyze a CSV dataset first to activate this dashboard.")
+    else:
+        df = st.session_state["bulk_results"]
+        counts = df["Predicted Sentiment"].value_counts()
+
+        c1,c2,c3 = st.columns(3)
+
+        for col, label in zip(
+            [c1,c2,c3],
+            ["Negative","Neutral","Positive"]
+        ):
+            col.metric(label, int(counts.get(label,0)))
+
+        fig = px.bar(
+            x=counts.index,
+            y=counts.values,
+            labels={"x":"Sentiment","y":"Number of comments"},
+            color=counts.index,
+            color_discrete_map=COLORS
         )
 
-        if st.button("Clear Analysis History"):
+        fig.update_layout(
+            template="plotly_dark",
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
 
-            st.session_state.history = []
+        st.plotly_chart(fig, use_container_width=True)
 
-            if "last_result" in st.session_state:
-                del st.session_state.last_result
+        st.markdown("### Most Common Words")
 
-            st.rerun()
+        text_columns = [
+            c for c in df.columns
+            if c not in ["Predicted Sentiment","Model Probability (%)"]
+        ]
 
-# ==========================================
-# 13. MODEL INFORMATION
-# ==========================================
+        if text_columns:
+            combined = " ".join(
+                df[text_columns[0]].fillna("").astype(str).tolist()
+            )
 
-elif page == "🤖 About Model":
+            words = re.findall(r"\b[a-zA-Z]{3,}\b", combined.lower())
+            common = Counter(words).most_common(15)
 
-    st.markdown("## 🤖 About SentiAI Technology")
+            if common:
+                word_df = pd.DataFrame(common, columns=["Word","Frequency"])
+
+                fig = px.bar(
+                    word_df,
+                    x="Frequency",
+                    y="Word",
+                    orientation="h"
+                )
+
+                fig.update_layout(
+                    template="plotly_dark",
+                    paper_bgcolor="rgba(0,0,0,0)"
+                )
+
+                st.plotly_chart(fig, use_container_width=True)
+
+# ---------------- EXPLAINABLE AI ----------------
+
+elif page == "Explainable AI Lab":
+
+    st.subheader("🔍 Explainable AI Laboratory")
+    st.write("Explore which words contributed most to a Logistic Regression prediction.")
+
+    explanation_text = st.text_area(
+        "Enter a comment for explanation",
+        placeholder="I absolutely love this amazing product!"
+    )
+
+    if st.button("🧠 EXPLAIN PREDICTION", use_container_width=True):
+
+        if not explanation_text.strip():
+            st.warning("Enter a comment first.")
+
+        else:
+            sentiment, confidence, probabilities, vector = analyze(explanation_text)
+
+            class_index = list(model.classes_).index(
+                model.predict(vector)[0]
+            )
+
+            coefficients = model.coef_[class_index]
+            contributions = vector.toarray()[0] * coefficients
+
+            feature_names = np.array(vectorizer.get_feature_names_out())
+
+            used = np.where(vector.toarray()[0] != 0)[0]
+
+            explanation = pd.DataFrame({
+                "Word / Feature": feature_names[used],
+                "Contribution": contributions[used]
+            })
+
+            explanation["Direction"] = np.where(
+                explanation["Contribution"] >= 0,
+                "Supports predicted class",
+                "Opposes predicted class"
+            )
+
+            explanation = explanation.sort_values(
+                "Contribution",
+                key=abs,
+                ascending=False
+            ).head(15)
+
+            st.success(f"Prediction: {sentiment} ({confidence:.2f}% model probability)")
+
+            if explanation.empty:
+                st.info("No recognized TF-IDF features were found in this comment.")
+            else:
+                fig = px.bar(
+                    explanation.sort_values("Contribution"),
+                    x="Contribution",
+                    y="Word / Feature",
+                    orientation="h",
+                    color="Direction",
+                    color_discrete_map={
+                        "Supports predicted class":"#22c55e",
+                        "Opposes predicted class":"#ef4444"
+                    }
+                )
+
+                fig.update_layout(
+                    template="plotly_dark",
+                    paper_bgcolor="rgba(0,0,0,0)"
+                )
+
+                st.plotly_chart(fig, use_container_width=True)
+
+                st.caption(
+                    "These are linear TF-IDF feature contributions for the predicted class, "
+                    "not causal explanations."
+                )
+
+# ---------------- ABOUT ----------------
+
+elif page == "About SENTI-X":
+
+    st.subheader("🧬 About SENTI-X")
 
     st.markdown("""
-    SentiAI is a machine-learning-based sentiment
-    classification system designed to understand
-    opinions expressed in social media comments.
-    """)
+    SENTI-X is a machine-learning-based social media sentiment
+    analysis platform.
 
-    c1, c2 = st.columns(2)
+    ### AI Architecture
 
-    c1.metric("ML Algorithm", "Logistic Regression")
-    c2.metric("Feature Extraction", "TF-IDF")
+    - Algorithm: Logistic Regression
+    - Feature extraction: TF-IDF
+    - Feature space: 10,000 features
+    - Classification: Three sentiment classes
 
-    st.markdown("### 🎯 Sentiment Categories")
+    ### Sentiment Categories
 
-    a, b, c = st.columns(3)
+    - 🔴 Negative
+    - 🟡 Neutral
+    - 🟢 Positive
 
-    a.success("😊 Positive")
-    b.info("😐 Neutral")
-    c.error("😠 Negative")
+    ### Technologies
 
-    st.markdown("### ⚙️ Technologies Used")
-
-    st.markdown("""
     - Python
     - Streamlit
     - Scikit-learn
-    - NLTK
     - Pandas
     - Plotly
-    - TF-IDF Vectorization
+    - Joblib
+
+    ### Project Goal
+
+    Convert unstructured social media comments into useful
+    sentiment insights using machine learning.
     """)
 
-    st.markdown("### 🔬 Machine Learning Workflow")
-
-    st.markdown("""
-    1. Social media comment collection
-    2. Text preprocessing
-    3. TF-IDF feature extraction
-    4. Logistic Regression classification
-    5. Sentiment prediction
-    6. Result visualization
-    """)
-
-# ==========================================
-# 14. FOOTER
-# ==========================================
-
-st.markdown("---")
-
-st.markdown("""
-<div class="footer">
-    🧠 SENTIAI PREMIUM INTELLIGENCE
-    <br><br>
-    Powered by Machine Learning & Natural Language Processing
-    <br>
-    Academic Project • Version 2.0
-</div>
-""", unsafe_allow_html=True)
+st.sidebar.markdown("---")
+st.sidebar.caption("SENTI-X | AI Research Project")
+st.sidebar.caption("Powered by Machine Learning")
